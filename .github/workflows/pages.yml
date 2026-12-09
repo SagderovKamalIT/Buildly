@@ -1,0 +1,51 @@
+name: Buildly Pages
+
+on:
+  push:
+    branches: [feature/rid-mvp]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: buildly-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/feature/rid-mvp'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/client/package-lock.json
+      - run: npm ci
+        working-directory: apps/client
+      - run: node --test apps/client/tests/*.test.ts apps/api/assistant.test.ts
+      - run: npm run lint && npm run typecheck
+        working-directory: apps/client
+      - run: npm run build:pages
+        working-directory: apps/client
+        env:
+          EXPO_PUBLIC_ASSISTANT_URL: ${{ vars.BUILDLY_ASSISTANT_URL }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/client/dist/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

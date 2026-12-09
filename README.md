@@ -40,6 +40,14 @@ npm run web
 - `npm run ios` открывает приложение в iOS Simulator на macOS.
 - `npm run lint`, `npm run typecheck` и `npm run build:web` проверяют клиент и собирают статический сайт в `dist/`.
 
+## GitHub Pages
+
+Ожидаемый адрес демонстрации после первого деплоя — [sagderovkamalit.github.io/Buildly/](https://sagderovkamalit.github.io/Buildly/). Workflow `.github/workflows/pages.yml` запускает проверки и собирает сайт после push в `feature/rid-mvp`. В GitHub в [Settings → Pages](https://github.com/SagderovKamalIT/Buildly/settings/pages) для **Source** нужно выбрать **GitHub Actions**. Если окружение `github-pages` ограничивает ветки, разреши в нём `feature/rid-mvp`.
+
+Для проверки артефакта на своей машине выполни `npm run build:pages` из `apps/client`. Результат находится в `dist/pages` и использует префикс `/Buildly`. Для обычного локального запуска используй `npm run web`.
+
+GitHub Pages размещает статический клиент. Для ИИ задай репозиторную переменную `BUILDLY_ASSISTANT_URL` с адресом отдельного HTTPS API и разреши origin `https://sagderovkamalit.github.io` на сервере. Ключ Яндекса хранится в окружении этого сервера.
+
 ## ИИ-ассистент
 
 Помощник использует **DeepSeek V4.1 Flash через Yandex AI Studio**. Создай сервисный аккаунт с ролью `ai.languageModels.user` и API-ключ с областью `yc.ai.foundationModels.execute`. [Инструкция Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/create-prompt).
