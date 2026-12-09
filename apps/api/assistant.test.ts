@@ -6,8 +6,28 @@ import test from "node:test";
 const endpoint = "http://127.0.0.1:18787/assistant";
 const code = "buildly-integration-test-code";
 
-test("assistant rejects unsupported origins, missing authorization and invalid input", async () => {
-  const child = spawn(process.execPath, ["apps/api/assistant.ts"], {
+test("assistant validates requests and returns contextual model text or a provider error", { timeout: 10_000 }, async () => {
+  const providerStub = `
+    import assert from "node:assert/strict";
+    let calls = 0;
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, "https://api.openai.com/v1/responses");
+      assert.equal(options.headers.Authorization, "Bearer test");
+      const { input, model, store } = JSON.parse(options.body);
+      const context = JSON.parse(input);
+      assert.equal(model, "test");
+      assert.equal(store, false);
+      assert.equal(context.lesson.id, "variables");
+      assert.equal(context.selectedAnswer, "2");
+      assert.equal(context.question, "Почему не 2?");
+      if (++calls === 2) return new Response(null, { status: 429 });
+      return Response.json({ output: [{ type: "message", role: "assistant", content: [
+        { type: "output_text", text: "Посмотри на последнее присваивание." },
+      ] }] });
+    };
+  `;
+  const preload = `data:text/javascript,${encodeURIComponent(providerStub)}`;
+  const child = spawn(process.execPath, ["--import", preload, "apps/api/assistant.ts"], {
     stdio: ["ignore", "pipe", "pipe"],
     env: { ...process.env, OPENAI_API_KEY: "test", OPENAI_MODEL: "test",
       BUILDLY_ASSISTANT_CODE: code, BUILDLY_API_PORT: "18787", BUILDLY_WEB_ORIGIN: "http://localhost:8081" },
@@ -31,6 +51,17 @@ test("assistant rejects unsupported origins, missing authorization and invalid i
     assert.equal((await fetch(endpoint, {
       method: "POST", headers, body: JSON.stringify({ question: "x".repeat(9000) }),
     })).status, 400);
+    const request = {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ question: "Почему не 2?", lessonId: "variables", choice: 0 }),
+    };
+    const accepted = await fetch(endpoint, request);
+    assert.equal(accepted.status, 200);
+    assert.deepEqual(await accepted.json(), { answer: "Посмотри на последнее присваивание." });
+    const unavailable = await fetch(endpoint, request);
+    assert.equal(unavailable.status, 502);
+    assert.deepEqual(await unavailable.json(), { error: "Модель недоступна. Попробуй позже." });
   } finally {
     child.kill();
     await exit;
