@@ -6,7 +6,7 @@
 - Client: React Native, Expo, TypeScript, Expo Router, React Native Web; StyleSheet и дизайн-токены.
 - B01 использует Expo SDK 58, React Native 0.88, React 19.3, React Native Web 0.21 и TypeScript 6 по официальному шаблону Expo SDK 58. Клиент имеет собственный npm lock-файл.
 - Маршруты Expo Router находятся в `apps/client/src/app`. Экраны используют safe area и центрированную колонку для широких браузеров.
-- `apps/client/src/theme/tokens.ts` хранит извлечённые значения из фреймов `153:47` и `173:2023`. В Figma используется Inter. В версии для РИД используется системная типографика с размерами из макета. Иллюстрации и отдельные значки экспортированы из Figma.
+- `apps/client/src/theme/tokens.ts` хранит извлечённые значения из фреймов `153:47` и `173:2023`. В Figma используется Inter. В версии для РИД используется системная типографика с размерами из макета. Иллюстрации и отдельные значки экспортированы из Figma. Для исходных SVG используется Expo Image, для фона вступления — Expo Linear Gradient.
 - Zustand для сложного локального состояния при необходимости; TanStack Query для серверных данных.
 - Backend: Node.js + NestJS, REST API; PostgreSQL + Prisma. Альтернатива для ускорения MVP — Supabase, только после согласования.
 - Авторизация: предлагаются короткоживущие access tokens и безопасная ротация refresh tokens; выбрать способ хранения отдельно для native и web. Не хранить токены в открытом виде в localStorage.

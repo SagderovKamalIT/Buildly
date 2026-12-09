@@ -1,5 +1,9 @@
 export const colors = {
   background: "#fdfbf9",
+  introTop: "#fc7011",
+  introBottom: "#fd7213",
+  introButton: "#f7650c",
+  outline: "#dfddda",
   surface: "#fefefe",
   warmSurface: "#fdf3e8",
   track: "#ebebeb",
