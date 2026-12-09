@@ -11,46 +11,56 @@ export default function Home() {
 
   return (
     <Screen>
-      <Text accessibilityRole="header" style={styles.title}>Главная</Text>
-      <Text style={styles.body}>Ты готов начать путь в программировании</Text>
-      <Image source={require("../../assets/home-mascot.png")} resizeMode="contain"
-        accessibilityLabel="Персонаж Buildly изучает JavaScript" style={local.illustration} />
-      <View style={local.card}>
-        <Text style={local.heading}>Твой старт</Text>
-        <View style={local.row}>
-          <Image source={require("../../assets/javascript.png")} style={local.icon} />
-          <View>
-            <Text style={local.caption}>Язык программирования</Text>
-            <Text style={local.value}>JavaScript</Text>
+      <View style={local.content}>
+        <View style={local.hero}>
+          <Text accessibilityRole="header" style={local.ready}>Готово!</Text>
+          <Text style={local.headline}>Ты готов начать путь{"\n"}в программировании</Text>
+          <Text style={local.heroCopy}>Мы подобрали тебе персональный{"\n"}план обучения. Вперёд к знаниям!</Text>
+        </View>
+        <Image source={require("../../assets/home-mascot.png")} resizeMode="contain"
+          accessibilityLabel="Персонаж Buildly изучает JavaScript" style={local.illustration} />
+        <View style={local.card}>
+          <Text style={local.heading}>Твой старт</Text>
+          <View style={local.row}>
+            <Image source={require("../../assets/javascript.png")} style={local.icon} />
+            <View>
+              <Text style={local.caption}>Язык программирования</Text>
+              <Text style={local.value}>JavaScript</Text>
+            </View>
+          </View>
+          <View style={local.divider} />
+          <View style={local.row}>
+            <View style={local.levelIcon}>
+              <Image source={require("../../assets/level.png")} style={local.levelImage} />
+            </View>
+            <View>
+              <Text style={local.caption}>Уровень</Text>
+              <Text style={local.value}>Новичок</Text>
+            </View>
           </View>
         </View>
-        <View style={local.divider} />
-        <View style={local.row}>
-          <View style={local.levelIcon}>
-            <Image source={require("../../assets/level.png")} style={local.levelImage} />
-          </View>
-          <View>
-            <Text style={local.caption}>Уровень</Text>
-            <Text style={local.value}>Новичок</Text>
-          </View>
-        </View>
+        {error && <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>}
+        {next ? (
+          <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
+            label={completed.length ? "Продолжить обучение" : "Начать обучение"} />
+        ) : ready && (
+          <>
+            <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>
+            <ActionLink href="/lessons" label="Повторить уроки" />
+          </>
+        )}
+        {!ready && !error && <Text style={styles.muted}>Загружаем прогресс…</Text>}
       </View>
-      {error && <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>}
-      {next ? (
-        <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
-          label={completed.length ? "Продолжить обучение" : "Начать обучение"} />
-      ) : ready && (
-        <>
-          <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>
-          <ActionLink href="/lessons" label="Повторить уроки" />
-        </>
-      )}
-      {!ready && !error && <Text style={styles.muted}>Загружаем прогресс…</Text>}
     </Screen>
   );
 }
 
 const local = StyleSheet.create({
+  content: { width: "100%", maxWidth: 336, alignSelf: "center", gap: spacing.headerGap },
+  hero: { alignItems: "center", gap: 5, marginTop: 16 },
+  ready: { color: colors.brand, fontSize: 24, fontWeight: "700" },
+  headline: { color: colors.text, fontSize: 20, fontWeight: "700", textAlign: "center" },
+  heroCopy: { color: colors.text, fontSize: 12, lineHeight: 18, textAlign: "center" },
   illustration: { width: "100%", aspectRatio: 402 / 210 },
   card: {
     width: "100%", maxWidth: 310, alignSelf: "center", paddingHorizontal: spacing.headerGap,

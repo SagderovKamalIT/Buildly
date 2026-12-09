@@ -2,13 +2,16 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { PropsWithChildren } from "react";
 
-import { completeLesson, lessonXp, readProgress } from "./lessons";
+import { readLearningProgress, recordCompletion, summarizeActivity } from "./activity";
+import type { LearningProgress } from "./activity";
+import { lessonXp } from "./lessons";
 import type { Lesson } from "./lessons";
 
 const storageKey = "buildly.progress.v1";
 
 type Progress = {
   completed: readonly string[];
+  activity: ReturnType<typeof summarizeActivity>;
   xp: number;
   ready: boolean;
   error: string | null;
@@ -18,16 +21,17 @@ type Progress = {
 const ProgressContext = createContext<Progress | null>(null);
 
 export function ProgressProvider({ children }: PropsWithChildren) {
-  const [completed, setCompleted] = useState<readonly string[]>([]);
+  const [progress, setProgress] = useState<LearningProgress>({ completed: [], days: {} });
+  const { completed, days } = progress;
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const queue = useRef(Promise.resolve<readonly string[]>([]));
+  const queue = useRef(Promise.resolve<LearningProgress>({ completed: [], days: {} }));
 
   useEffect(() => {
-    const load = AsyncStorage.getItem(storageKey).then(readProgress);
+    const load = AsyncStorage.getItem(storageKey).then(readLearningProgress);
     queue.current = load;
     load.then(value => {
-      setCompleted(value);
+      setProgress(value);
       setReady(true);
     }, () => setError("Не удалось загрузить прогресс. Перезапусти приложение."));
   }, []);
@@ -36,9 +40,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     if (!ready || answer !== lesson.correct) return false;
     const previousUpdate = queue.current;
     const update = previousUpdate.then(async previous => {
-      const next = completeLesson(previous, lesson, answer);
+      const next = recordCompletion(previous, lesson, answer);
       if (next !== previous) await AsyncStorage.setItem(storageKey, JSON.stringify(next));
-      setCompleted(next);
+      setProgress(next);
       return next;
     });
     queue.current = update.catch(() => previousUpdate);
@@ -47,7 +51,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   }
 
   return (
-    <ProgressContext.Provider value={{ completed, xp: completed.length * lessonXp, ready, error, submit }}>
+    <ProgressContext.Provider value={{ completed, activity: summarizeActivity(days), xp: completed.length * lessonXp, ready, error, submit }}>
       {children}
     </ProgressContext.Provider>
   );

@@ -8,6 +8,7 @@ export const colors = {
   warmSurface: "#fdf3e8",
   track: "#ebebeb",
   success: "#0db411",
+  successSurface: "#f0fbf1",
   yellow: "#fed029",
   brand: "#fe7422",
   primary: "#ff7c21",

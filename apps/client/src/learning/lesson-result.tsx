@@ -1,0 +1,142 @@
+import { Image } from "expo-image";
+import { Link } from "expo-router";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+
+import { colors, radii, spacing } from "../theme/tokens";
+import { Action, ActionLink, Screen, styles } from "../ui/screen";
+import { findNextLesson, lessons } from "./lessons";
+import type { Lesson } from "./lessons";
+import { useProgress } from "./progress";
+
+const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+export function LessonHeader({ lesson }: { lesson: Lesson }) {
+  const { activity } = useProgress();
+  const number = lessons.indexOf(lesson) + 1;
+  return (
+    <View style={local.header}>
+      <Link href="/lessons" asChild>
+        <Pressable accessibilityRole="link" accessibilityLabel="К карте уроков" style={local.close}>
+          <Text style={local.cross}>×</Text>
+        </Pressable>
+      </Link>
+      <View style={local.lessonProgress}>
+        <Text style={local.heading}>Урок {number} из {lessons.length}</Text>
+        <View style={local.track}><View style={[local.fill, { width: `${number / lessons.length * 100}%` }]} /></View>
+      </View>
+      <View style={local.streak}>
+        <Image source={require("../../assets/flame.png")} contentFit="contain" style={local.icon} />
+        <Text style={local.heading}>{activity.streak}</Text>
+      </View>
+    </View>
+  );
+}
+
+export function LessonSuccess({ lesson, onContinue }: { lesson: Lesson; onContinue: () => void }) {
+  return (
+    <Screen>
+      <View style={local.content}>
+        <LessonHeader lesson={lesson} />
+        <View style={local.celebration}>
+          <Image source={require("../../assets/success-mascot.svg")} contentFit="contain" style={local.largeMascot} />
+          <Text accessibilityRole="header" style={styles.title}>Отлично!</Text>
+          <Text style={local.body}>Ты решил задачу правильно</Text>
+        </View>
+        <Action label="К объяснению" onPress={onContinue} />
+      </View>
+    </Screen>
+  );
+}
+
+export function LessonResult({ lesson, onReview }: { lesson: Lesson; onReview: () => void }) {
+  const { completed, activity } = useProgress();
+  const next = findNextLesson(completed);
+
+  return (
+    <Screen>
+      <View style={local.content}>
+        <LessonHeader lesson={lesson} />
+        <View style={local.resultArt}>
+          <Image source={require("../../assets/result-mascot.svg")} contentFit="contain" style={local.smallMascot} />
+          <Text accessibilityRole="header" style={local.body}>Ты решил задачу правильно</Text>
+        </View>
+        <View style={[styles.card, local.solution]}>
+          <View style={local.row}>
+            <Text style={local.heading}>Твоё решение</Text>
+            <View style={local.streak}>
+              <Image source={require("../../assets/result-check.png")} contentFit="contain" style={local.check} />
+              <Text style={local.correct}>Верно</Text>
+            </View>
+          </View>
+          <Text style={[styles.card, local.answer]}>{lesson.options[lesson.correct]}</Text>
+        </View>
+        <View style={[styles.card, local.explanation]}>
+          <Image source={require("../../assets/star.png")} contentFit="contain" style={local.star} />
+          <View style={local.explanationText}>
+            <Text style={local.heading}>Объяснение</Text>
+            <Text style={local.body}>{lesson.explanation}</Text>
+          </View>
+        </View>
+        <View style={[styles.card, local.seriesCard]}>
+          <View style={local.row}>
+            <View style={local.streak}>
+              <Image source={require("../../assets/flame.png")} contentFit="contain" style={local.icon} />
+              <Text style={styles.subtitle}>{activity.streak}</Text>
+              <Text style={local.heading}>дней подряд</Text>
+            </View>
+            <Image source={require("../../assets/level-beginner.svg")} contentFit="contain" style={local.icon} />
+          </View>
+          <View style={local.row}>
+            {activity.week.map((day, index) => (
+              <View key={day.day} style={local.calendarDay}>
+                <Text accessibilityLabel={day.complete ? "Урок пройден" : "Нет завершённых уроков"}
+                  style={[local.calendarDot, day.complete && local.calendarComplete]}>{day.complete ? "✓" : "○"}</Text>
+                <Text style={local.weekday}>{weekdays[index]}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+        {next ? <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }} label="Следующий урок" />
+          : <>
+            <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>
+            <ActionLink href="/profile" label="Посмотреть прогресс" />
+          </>}
+        <Pressable accessibilityRole="button" onPress={onReview} style={local.review}>
+          <Text style={local.heading}>Вернуться к уроку</Text>
+        </Pressable>
+      </View>
+    </Screen>
+  );
+}
+
+const local = StyleSheet.create({
+  content: { width: "100%", maxWidth: 336, alignSelf: "center", gap: 12 },
+  header: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
+  close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  cross: { color: colors.text, fontSize: 26 },
+  lessonProgress: { flex: 1, gap: 6, alignItems: "center" },
+  heading: { color: colors.text, fontSize: 12, fontWeight: "700" },
+  body: { color: colors.text, fontSize: 12, lineHeight: 19 },
+  track: { width: "100%", height: 4, backgroundColor: colors.track, borderRadius: 2, overflow: "hidden" },
+  fill: { height: 4, backgroundColor: colors.accent },
+  streak: { flexDirection: "row", alignItems: "center", gap: 5 },
+  icon: { width: 22, height: 22 },
+  celebration: { minHeight: 410, gap: 10, alignItems: "center", justifyContent: "center" },
+  largeMascot: { width: 232, height: 194 },
+  resultArt: { alignItems: "center", gap: 8 },
+  smallMascot: { width: 163, height: 136 },
+  solution: { backgroundColor: colors.surface },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  answer: { color: colors.text, fontFamily: "monospace", padding: 10 },
+  correct: { color: colors.success, fontSize: 11 },
+  check: { width: 15, height: 15 },
+  explanation: { flexDirection: "row", alignItems: "center", backgroundColor: colors.successSurface },
+  explanationText: { flex: 1, gap: 3 },
+  star: { width: 36, height: 37 },
+  seriesCard: { borderColor: colors.primary, gap: 8 },
+  calendarDay: { alignItems: "center", gap: 4 },
+  calendarDot: { color: colors.textMuted, width: 23, height: 23, borderWidth: 1, borderColor: colors.border, borderRadius: 12, textAlign: "center", lineHeight: 21 },
+  calendarComplete: { color: colors.brand, backgroundColor: colors.surface },
+  weekday: { color: colors.textMuted, fontSize: 9 },
+  review: { alignItems: "center", justifyContent: "center", minHeight: 46, borderWidth: 1, borderColor: colors.outline, borderRadius: radii.button, marginBottom: spacing.headerGap },
+});

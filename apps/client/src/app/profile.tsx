@@ -16,7 +16,7 @@ function ProgressBar({ value }: { value: number }) {
 }
 
 export default function Profile() {
-  const { completed, xp, ready, error } = useProgress();
+  const { completed, activity, xp, ready, error } = useProgress();
   const totalXp = lessons.length * lessonXp;
   const ratio = ready ? completed.length / lessons.length : 0;
 
@@ -37,8 +37,8 @@ export default function Profile() {
         <View style={local.stats}>
           <View style={[styles.card, local.stat]}>
             <Image source={require("../../assets/flame.png")} resizeMode="contain" style={local.statIcon} />
-            <Text style={local.statValue}>{ready ? xp : "—"}</Text>
-            <Text style={local.statLabel}>набранные XP</Text>
+            <Text style={local.statValue}>{ready ? activity.streak : "—"}</Text>
+            <Text style={local.statLabel}>дней подряд</Text>
           </View>
           <View style={[styles.card, local.stat]}>
             <Image source={require("../../assets/trophy.png")} resizeMode="contain" style={local.statIcon} />

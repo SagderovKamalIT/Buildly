@@ -41,12 +41,18 @@ function Tile({ node, completed }: { node: MapNode; completed: boolean }) {
 }
 
 export default function Lessons() {
-  const { completed, error } = useProgress();
+  const { completed, activity, error } = useProgress();
 
   return (
     <Screen>
       <View style={local.map}>
-        <Text accessibilityRole="header" style={styles.title}>Уроки</Text>
+        <View style={local.header}>
+          <Text accessibilityRole="header" style={styles.title}>Уроки</Text>
+          <View style={local.streak}>
+            <Image source={require("../../assets/flame.png")} resizeMode="contain" style={local.streakIcon} />
+            <Text style={styles.subtitle}>{activity.streak}</Text>
+          </View>
+        </View>
         <Text style={local.intro}>Изучай программирование{"\n"}шаг за шагом</Text>
         {error && <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>}
         <View style={local.path}>
@@ -78,6 +84,9 @@ const tileSize = 73;
 
 const local = StyleSheet.create({
   map: { width: "100%", maxWidth: sizes.mobileFrameWidth - 66, alignSelf: "center" },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  streak: { flexDirection: "row", alignItems: "center", gap: 8 },
+  streakIcon: { width: 26, height: 30 },
   intro: { color: colors.text, fontSize: 12, lineHeight: 17, marginTop: 4 },
   path: { marginTop: 72 },
   row: { height: rowHeight, flexDirection: "row", justifyContent: "space-between" },

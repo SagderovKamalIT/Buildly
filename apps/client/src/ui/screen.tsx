@@ -9,6 +9,7 @@ import { colors, radii, sizes, spacing } from "../theme/tokens";
 const navigation = [
   { href: "/home", name: "Главная", image: require("../../assets/home.png") },
   { href: "/lessons", name: "Уроки", image: require("../../assets/lessons.png") },
+  { href: "/achievements", name: "Достижения", image: require("../../assets/achievements-nav.png") },
   { href: "/assistant", name: "Помощник", image: undefined },
   { href: "/profile", name: "Профиль", image: require("../../assets/profile.png") },
 ] as const;
@@ -73,9 +74,9 @@ export const styles = StyleSheet.create({
     flexDirection: "row", justifyContent: "space-around",
     borderTopWidth: 1, borderColor: colors.border,
   },
-  navButton: { alignItems: "center", justifyContent: "center", gap: 4, minHeight: sizes.buttonHeight },
+  navButton: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, minHeight: sizes.buttonHeight },
   navIcon: { width: 18, height: 18 },
-  navLink: { color: colors.textMuted, fontSize: 11 },
+  navLink: { color: colors.textMuted, fontSize: 10, textAlign: "center" },
   bubble: { position: "absolute", top: 2, left: 2, width: 14, height: 11, borderWidth: 1, borderColor: colors.textMuted, borderRadius: 4 },
   bubbleTail: { position: "absolute", top: 10, left: 5, width: 4, height: 4, borderBottomWidth: 1, borderRightWidth: 1, borderColor: colors.textMuted, backgroundColor: colors.background, transform: [{ rotate: "45deg" }] },
   title: { color: colors.text, fontSize: 32, fontWeight: "700" },
