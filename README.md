@@ -42,15 +42,17 @@ npm run web
 
 ## ИИ-ассистент
 
-Скопируй `apps/api/.env.example` в `apps/api/.env` и задай `OPENAI_API_KEY`, доступный ID модели в `OPENAI_MODEL` и секретный случайный код `BUILDLY_ASSISTANT_CODE` длиной от 24 символов. Из корня репозитория запусти:
+Помощник использует **DeepSeek V4.1 Flash через Yandex AI Studio**. Создай сервисный аккаунт с ролью `ai.languageModels.user` и API-ключ с областью `yc.ai.foundationModels.execute`. [Инструкция Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/create-prompt).
+
+Скопируй `apps/api/.env.example` в `apps/api/.env`. Заполни `YANDEX_API_KEY`, `YANDEX_FOLDER_ID` и секретный случайный `BUILDLY_ASSISTANT_CODE` длиной от 24 символов. `YANDEX_MODEL` по умолчанию равен `deepseek-v4.1-flash`. Для сравнения с Qwen можно указать `qwen3.6-35b-a3b`. Из корня репозитория запусти:
 
 ```sh
 node --env-file=apps/api/.env apps/api/assistant.ts
 ```
 
-Скопируй `apps/client/.env.example` в `apps/client/.env` и перезапусти клиент. Для локальной веб-версии используются порты 8081 и 8787. Если меняешь порт или адрес клиента, укажи его точный origin в `BUILDLY_WEB_ORIGIN`. В интерфейсе введи код доступа к Buildly. Ключ OpenAI читается только на сервере.
+Скопируй `apps/client/.env.example` в `apps/client/.env` и перезапусти клиент. Для локальной веб-версии используются порты 8081 и 8787. Если меняешь порт или адрес клиента, укажи его точный origin в `BUILDLY_WEB_ORIGIN`. В интерфейсе введи код доступа к Buildly. Ключ Яндекса читается только на сервере.
 
-Endpoint слушает loopback. Для доступа с отдельного устройства потребуется HTTPS reverse proxy и его публичный URL в `EXPO_PUBLIC_ASSISTANT_URL`. Реальные ответы требуют действующего ключа и настроенной модели.
+Endpoint слушает loopback. Для доступа с отдельного устройства потребуется HTTPS reverse proxy и его публичный URL в `EXPO_PUBLIC_ASSISTANT_URL`. Для живой проверки открой урок «Переменные», нажми «Спросить ИИ» и спроси: «Почему после нового присваивания вывод меняется?» Проверь, что ответ учитывает пример урока. Запросы оплачиваются по [тарифам Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/pricing).
 
 ## Проверки и комплект РИД
 

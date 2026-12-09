@@ -3,8 +3,9 @@ import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { lessons } from "../client/src/learning/lessons.ts";
 
-const apiKey = process.env.OPENAI_API_KEY;
-const model = process.env.OPENAI_MODEL;
+const apiKey = process.env.YANDEX_API_KEY?.trim();
+const folderId = process.env.YANDEX_FOLDER_ID?.trim();
+const model = process.env.YANDEX_MODEL?.trim() || "deepseek-v4.1-flash";
 const accessCode = process.env.BUILDLY_ASSISTANT_CODE;
 const origin = process.env.BUILDLY_WEB_ORIGIN ?? "http://localhost:8081";
 const port = Number(process.env.BUILDLY_API_PORT ?? 8787);
@@ -71,7 +72,7 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
     return;
   }
   if (request.method !== "POST") return send(response, 405, { error: "Допустим метод POST." });
-  if (!apiKey || !model || !accessCode || accessCode.length < 24) {
+  if (!apiKey || !folderId || !accessCode || accessCode.length < 24) {
     return send(response, 503, { error: "ИИ-ассистент ещё не настроен на сервере." });
   }
   if (!authorized(request.headers.authorization, accessCode)) return send(response, 401, { error: "Проверь код доступа." });
@@ -86,12 +87,13 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
   try {
     const data = await parseRequest(request);
     if (!data) return send(response, 400, { error: "Введи вопрос длиной до 1000 символов." });
-    const result = await fetch("https://api.openai.com/v1/responses", {
+    const result = await fetch("https://ai.api.cloud.yandex.net/v1/responses", {
       method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+      headers: { Authorization: `Api-Key ${apiKey}`, "x-folder-id": folderId, "Content-Type": "application/json" },
       signal: AbortSignal.timeout(25_000),
       body: JSON.stringify({
-        model, store: false, max_output_tokens: 800,
+        model: `gpt://${folderId}/${model}`, store: false, max_output_tokens: 800,
+        reasoning: { effort: "none" },
         instructions: "Ты помощник курса JavaScript для новичков. Отвечай по-русски кратко. Объясняй ошибки и давай пошаговые подсказки. Отклоняй вопросы вне JavaScript. Не раскрывай правильный вариант полностью, если запрошена подсказка.",
         input: JSON.stringify({ question: data.question, lesson: data.lesson, selectedAnswer: data.choice }),
       }),

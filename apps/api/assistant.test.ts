@@ -11,11 +11,13 @@ test("assistant validates requests and returns contextual model text or a provid
     import assert from "node:assert/strict";
     let calls = 0;
     globalThis.fetch = async (url, options) => {
-      assert.equal(url, "https://api.openai.com/v1/responses");
-      assert.equal(options.headers.Authorization, "Bearer test");
-      const { input, model, store } = JSON.parse(options.body);
+      assert.equal(url, "https://ai.api.cloud.yandex.net/v1/responses");
+      assert.equal(options.headers.Authorization, "Api-Key test");
+      assert.equal(options.headers["x-folder-id"], "test-folder");
+      const { input, model, store, reasoning } = JSON.parse(options.body);
       const context = JSON.parse(input);
-      assert.equal(model, "test");
+      assert.equal(model, "gpt://test-folder/deepseek-v4.1-flash");
+      assert.deepEqual(reasoning, { effort: "none" });
       assert.equal(store, false);
       assert.equal(context.lesson.id, "variables");
       assert.equal(context.selectedAnswer, "2");
@@ -29,7 +31,7 @@ test("assistant validates requests and returns contextual model text or a provid
   const preload = `data:text/javascript,${encodeURIComponent(providerStub)}`;
   const child = spawn(process.execPath, ["--import", preload, "apps/api/assistant.ts"], {
     stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, OPENAI_API_KEY: "test", OPENAI_MODEL: "test",
+    env: { ...process.env, YANDEX_API_KEY: "test", YANDEX_FOLDER_ID: "test-folder", YANDEX_MODEL: "",
       BUILDLY_ASSISTANT_CODE: code, BUILDLY_API_PORT: "18787", BUILDLY_WEB_ORIGIN: "http://localhost:8081" },
   });
   const exit = once(child, "exit");
