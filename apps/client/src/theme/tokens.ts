@@ -1,5 +1,10 @@
 export const colors = {
   background: "#fdfbf9",
+  surface: "#fefefe",
+  warmSurface: "#fdf3e8",
+  track: "#ebebeb",
+  success: "#0db411",
+  yellow: "#fed029",
   brand: "#fe7422",
   primary: "#ff7c21",
   text: "#222222",

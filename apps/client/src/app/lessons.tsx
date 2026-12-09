@@ -1,24 +1,99 @@
 import { Link } from "expo-router";
-import { Text } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { lessons } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
+import { colors, radii, sizes } from "../theme/tokens";
 import { Screen, styles } from "../ui/screen";
 
+type MapNode = { title: string; glyph: string; color: string; id?: string };
+
+const rows: readonly (readonly (MapNode | null)[])[] = [
+  [
+    { title: "Переменные", glyph: "let", color: colors.accent, id: "variables" },
+    { title: "Типы данных", glyph: "☰", color: colors.success, id: "types" },
+    { title: "Операторы", glyph: "+ −", color: colors.primary },
+  ],
+  [null, null, { title: "Строки", glyph: "</>", color: colors.accent, id: "types" }],
+  [
+    { title: "Тернарный оператор", glyph: "?:", color: colors.success },
+    { title: "Условия", glyph: "if", color: colors.primary, id: "conditions" },
+    { title: "Логические операторы", glyph: "&&", color: colors.yellow },
+  ],
+  [null, { title: "Массивы", glyph: "[·]", color: colors.accent, id: "arrays" }, null],
+  [null, { title: "Функции", glyph: "ƒ", color: colors.success, id: "functions" }, null],
+];
+
+function Tile({ node, completed }: { node: MapNode; completed: boolean }) {
+  const tile = (
+    <View style={local.tile}>
+      <View style={[local.square, { borderColor: node.color, backgroundColor: node.id ? node.color : colors.background }]}>
+        <Text style={[local.glyph, { color: node.id ? colors.surface : node.color }]}>{node.glyph}</Text>
+        {completed && <Text accessible={false} style={local.check}>✓</Text>}
+      </View>
+      <Text style={local.label}>{node.title}</Text>
+    </View>
+  );
+  if (!node.id) return <View accessibilityLabel={node.title + ", скоро"}>{tile}</View>;
+  return (
+    <Link href={{ pathname: "/lesson/[id]", params: { id: node.id } }} asChild>
+      <Pressable accessibilityRole="link" accessibilityLabel={node.title + (completed ? ", пройден" : "")}>{tile}</Pressable>
+    </Link>
+  );
+}
+
 export default function Lessons() {
-  const { completed, ready, error } = useProgress();
+  const { completed, error } = useProgress();
 
   return (
     <Screen>
-      <Text accessibilityRole="header" style={styles.title}>Уроки</Text>
-      <Text style={styles.body}>JavaScript · Новичок</Text>
-      {!ready && <Text style={styles.muted}>{error ?? "Загрузка прогресса…"}</Text>}
-      {lessons.map((lesson, index) => (
-        <Link key={lesson.id} href={{ pathname: "/lesson/[id]", params: { id: lesson.id } }} style={styles.card}>
-          <Text style={styles.subtitle}>{index + 1}. {lesson.title}</Text>
-          <Text style={styles.muted}>{completed.includes(lesson.id) ? " · Пройден" : " · 20 XP"}</Text>
-        </Link>
-      ))}
+      <View style={local.map}>
+        <Text accessibilityRole="header" style={styles.title}>Уроки</Text>
+        <Text style={local.intro}>Изучай программирование{"\n"}шаг за шагом</Text>
+        {error && <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>}
+        <View style={local.path}>
+          <View style={[local.horizontal, local.firstLine]} />
+          <View style={[local.horizontal, local.thirdLine]} />
+          <View style={[local.vertical, local.rightLine]} />
+          <View style={[local.vertical, local.middleLine]} />
+          {rows.map((row, index) => (
+            <View key={row.find(Boolean)?.title} style={local.row}>
+              {row.map((node, column) => (
+                <View key={column} style={local.slot}>
+                  {node && <Tile node={node} completed={!!node.id && completed.includes(node.id)} />}
+                </View>
+              ))}
+              {index === 1 && <View style={local.mascot}>
+                <Image source={require("../../assets/lesson-mascot.png")} resizeMode="contain" style={local.mascotImage} />
+                <Text style={local.intro}>Так держать!</Text>
+              </View>}
+            </View>
+          ))}
+        </View>
+      </View>
     </Screen>
   );
 }
+
+const rowHeight = 142;
+const tileSize = 73;
+
+const local = StyleSheet.create({
+  map: { width: "100%", maxWidth: sizes.mobileFrameWidth - 66, alignSelf: "center" },
+  intro: { color: colors.text, fontSize: 12, lineHeight: 17, marginTop: 4 },
+  path: { marginTop: 72 },
+  row: { height: rowHeight, flexDirection: "row", justifyContent: "space-between" },
+  slot: { width: tileSize },
+  tile: { alignItems: "center", gap: 6 },
+  square: { width: tileSize, height: tileSize, borderRadius: radii.button, borderWidth: 3, alignItems: "center", justifyContent: "center" },
+  glyph: { fontSize: 25, fontFamily: "monospace", fontWeight: "700" },
+  check: { position: "absolute", bottom: 1, right: 4, color: colors.surface, fontSize: 13 },
+  label: { color: colors.text, fontSize: 10, textAlign: "center" },
+  horizontal: { position: "absolute", height: 2, left: tileSize / 2, right: tileSize / 2, backgroundColor: colors.border },
+  firstLine: { top: tileSize / 2 },
+  thirdLine: { top: rowHeight * 2 + tileSize / 2 },
+  vertical: { position: "absolute", width: 2, backgroundColor: colors.border },
+  rightLine: { right: tileSize / 2, top: tileSize / 2, height: rowHeight * 2 },
+  middleLine: { left: "50%", top: rowHeight * 2 + tileSize / 2, height: rowHeight * 2 },
+  mascot: { position: "absolute", left: "12%", top: -12, alignItems: "center" },
+  mascotImage: { width: 114, height: 99 },
+});

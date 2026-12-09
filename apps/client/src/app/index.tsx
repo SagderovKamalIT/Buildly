@@ -1,11 +1,11 @@
 import { Image, StyleSheet, Text, View } from "react-native";
 
-import { colors, sizes, spacing, typography } from "../theme/tokens";
+import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
 import { ActionLink, Screen, styles } from "../ui/screen";
 
 const features = [
   ["Короткие задания", "Решай небольшие задачи за 3–5 минут", require("../../assets/target.png")],
-  ["Ежедневный прогресс", "Выстраивай привычку учиться каждый день", undefined],
+  ["Ежедневный прогресс", "Выстраивай привычку учиться каждый день", require("../../assets/flame.png")],
   ["Прокачивай навыки", "Повышай уровень и открывай новое", require("../../assets/trophy.png")],
 ] as const;
 
@@ -46,7 +46,7 @@ const local = StyleSheet.create({
   tagline: { textAlign: "center", color: colors.text },
   illustration: { width: "100%", aspectRatio: sizes.mobileFrameWidth / 268 },
   feature: { flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderColor: colors.border, paddingBottom: 8, gap: spacing.headerGap },
-  iconBox: { width: sizes.featureIcon, height: sizes.featureIcon, alignItems: "center", justifyContent: "center" },
+  iconBox: { width: sizes.featureIcon, height: sizes.featureIcon, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.border, borderRadius: radii.featureIcon },
   icon: { width: 25, height: 25 },
   featureCopy: { flex: 1, gap: 5 },
   featureTitle: { ...typography.featureTitle, color: colors.text },

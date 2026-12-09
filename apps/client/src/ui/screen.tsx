@@ -24,7 +24,7 @@ export function Screen({ children, menu = true }: PropsWithChildren<{ menu?: boo
           {navigation.map(item => (
             <Link key={item.href} href={item.href} replace asChild>
               <Pressable accessibilityRole="link" style={styles.navButton}>
-                {item.image && <Image source={item.image} style={styles.navIcon} resizeMode="contain" />}
+                {item.image ? <Image source={item.image} style={styles.navIcon} resizeMode="contain" /> : <AssistantIcon />}
                 <Text style={styles.navLink}>{item.name}</Text>
               </Pressable>
             </Link>
@@ -32,6 +32,15 @@ export function Screen({ children, menu = true }: PropsWithChildren<{ menu?: boo
         </View>
       )}
     </SafeAreaView>
+  );
+}
+
+function AssistantIcon() {
+  return (
+    <View style={styles.navIcon} accessible={false}>
+      <View style={styles.bubble} />
+      <View style={styles.bubbleTail} />
+    </View>
   );
 }
 
@@ -67,6 +76,8 @@ export const styles = StyleSheet.create({
   navButton: { alignItems: "center", justifyContent: "center", gap: 4, minHeight: sizes.buttonHeight },
   navIcon: { width: 18, height: 18 },
   navLink: { color: colors.textMuted, fontSize: 11 },
+  bubble: { position: "absolute", top: 2, left: 2, width: 14, height: 11, borderWidth: 1, borderColor: colors.textMuted, borderRadius: 4 },
+  bubbleTail: { position: "absolute", top: 10, left: 5, width: 4, height: 4, borderBottomWidth: 1, borderRightWidth: 1, borderColor: colors.textMuted, backgroundColor: colors.background, transform: [{ rotate: "45deg" }] },
   title: { color: colors.text, fontSize: 32, fontWeight: "700" },
   subtitle: { color: colors.text, fontSize: 18, fontWeight: "700" },
   body: { color: colors.text, fontSize: 15, lineHeight: 22 },
