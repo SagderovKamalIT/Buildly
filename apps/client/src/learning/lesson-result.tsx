@@ -48,7 +48,12 @@ export function LessonSuccess({ lesson, onContinue }: { lesson: Lesson; onContin
   );
 }
 
-export function LessonResult({ lesson, onReview }: { lesson: Lesson; onReview: () => void }) {
+export function LessonResult({ lesson, onReview, solution = lesson.options[lesson.correct], explanation = lesson.explanation }: {
+  lesson: Lesson;
+  onReview: () => void;
+  solution?: string;
+  explanation?: string;
+}) {
   const { completed, activity } = useProgress();
   const next = findNextLesson(completed);
 
@@ -68,13 +73,13 @@ export function LessonResult({ lesson, onReview }: { lesson: Lesson; onReview: (
               <Text style={local.correct}>Верно</Text>
             </View>
           </View>
-          <Text style={[styles.card, local.answer]}>{lesson.options[lesson.correct]}</Text>
+          <Text style={[styles.card, local.answer]}>{solution}</Text>
         </View>
         <View style={[styles.card, local.explanation]}>
           <Image source={require("../../assets/star.png")} contentFit="contain" style={local.star} />
           <View style={local.explanationText}>
             <Text style={local.heading}>Объяснение</Text>
-            <Text style={local.body}>{lesson.explanation}</Text>
+            <Text style={local.body}>{explanation}</Text>
           </View>
         </View>
         <View style={[styles.card, local.seriesCard]}>

@@ -4,6 +4,7 @@ import type { PropsWithChildren } from "react";
 
 import { readLearningProgress, recordCompletion, summarizeActivity } from "./activity";
 import type { LearningProgress } from "./activity";
+import { checkDeclaration, declarationLessonId } from "./declaration";
 import { lessonXp } from "./lessons";
 import type { Lesson } from "./lessons";
 
@@ -16,6 +17,7 @@ type Progress = {
   ready: boolean;
   error: string | null;
   submit: (lesson: Lesson, answer: number) => Promise<boolean>;
+  submitDeclaration: (lesson: Lesson, source: string) => Promise<boolean>;
 };
 
 const ProgressContext = createContext<Progress | null>(null);
@@ -36,11 +38,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     }, () => setError("Не удалось загрузить прогресс. Перезапусти приложение."));
   }, []);
 
-  async function submit(lesson: Lesson, answer: number) {
-    if (!ready || answer !== lesson.correct) return false;
+  async function saveCompletion(lesson: Lesson) {
+    if (!ready) return false;
     const previousUpdate = queue.current;
     const update = previousUpdate.then(async previous => {
-      const next = recordCompletion(previous, lesson, answer);
+      const next = recordCompletion(previous, lesson, lesson.correct);
       if (next !== previous) await AsyncStorage.setItem(storageKey, JSON.stringify(next));
       setProgress(next);
       return next;
@@ -50,8 +52,16 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return true;
   }
 
+  async function submit(lesson: Lesson, answer: number) {
+    return answer === lesson.correct && saveCompletion(lesson);
+  }
+
+  async function submitDeclaration(lesson: Lesson, source: string) {
+    return lesson.id === declarationLessonId && checkDeclaration(source) && saveCompletion(lesson);
+  }
+
   return (
-    <ProgressContext.Provider value={{ completed, activity: summarizeActivity(days), xp: completed.length * lessonXp, ready, error, submit }}>
+    <ProgressContext.Provider value={{ completed, activity: summarizeActivity(days), xp: completed.length * lessonXp, ready, error, submit, submitDeclaration }}>
       {children}
     </ProgressContext.Provider>
   );

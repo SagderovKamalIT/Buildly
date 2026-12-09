@@ -1,8 +1,9 @@
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { declarationExercise, declarationLessonId } from "../../learning/declaration";
 import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson-result";
 import { lessons } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
@@ -13,16 +14,22 @@ import { Action, ActionLink, Screen, styles } from "../../ui/screen";
 function Exercise({ lesson }: { lesson: Lesson }) {
   const progress = useProgress();
   const [answer, setAnswer] = useState<number>();
+  const [source, setSource] = useState("");
+  const [writingCode, setWritingCode] = useState(false);
+  const hasInput = writingCode ? !!source.trim() : answer !== undefined;
   const [feedback, setFeedback] = useState<"correct" | "incorrect" | "error">();
   const [hint, setHint] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [pending, setPending] = useState(false);
 
   async function check() {
-    if (answer === undefined || pending) return;
+    if (!hasInput || pending) return;
     setPending(true);
     try {
-      setFeedback(await progress.submit(lesson, answer) ? "correct" : "incorrect");
+      const correct = writingCode
+        ? await progress.submitDeclaration(lesson, source)
+        : await progress.submit(lesson, answer ?? -1);
+      setFeedback(correct ? "correct" : "incorrect");
     } catch {
       setFeedback("error");
     } finally {
@@ -32,13 +39,16 @@ function Exercise({ lesson }: { lesson: Lesson }) {
 
   function reset() {
     setAnswer(undefined);
+    setSource("");
     setFeedback(undefined);
     setShowResult(false);
   }
 
   if (feedback === "correct") {
     return showResult
-      ? <LessonResult lesson={lesson} onReview={reset} />
+      ? <LessonResult lesson={lesson} onReview={reset}
+        solution={writingCode ? source.trim() : undefined}
+        explanation={writingCode ? declarationExercise.explanation : undefined} />
       : <LessonSuccess lesson={lesson} onContinue={() => setShowResult(true)} />;
   }
 
@@ -48,38 +58,52 @@ function Exercise({ lesson }: { lesson: Lesson }) {
         <LessonHeader lesson={lesson} />
         <View style={local.hero}>
           <View style={local.heroText}>
-            <Text accessibilityRole="header" style={styles.subtitle}>{lesson.title}</Text>
-            <Text style={styles.muted}>{lesson.theory}</Text>
+            <Text accessibilityRole="header" style={styles.subtitle}>{writingCode ? "Создай переменную" : lesson.title}</Text>
+            <Text style={styles.muted}>{writingCode ? declarationExercise.instruction : lesson.theory}</Text>
           </View>
           <Image source={require("../../../assets/exercise-mascot.svg")} contentFit="contain" style={local.mascot} />
         </View>
+        {lesson.id === declarationLessonId && (
+          <Pressable accessibilityRole="button" disabled={pending} onPress={() => {
+            reset();
+            setWritingCode(!writingCode);
+          }} style={local.mode}>
+            <Text style={local.heading}>{writingCode ? "Выбрать ответ" : "Написать код"}</Text>
+          </Pressable>
+        )}
         <View style={[styles.card, local.panel, local.instruction]}>
           <View style={local.light}>
             <Image source={require("../../../assets/exercise-light.png")} contentFit="contain" style={local.icon} />
           </View>
           <View style={local.heroText}>
             <Text style={local.heading}>Что нужно сделать</Text>
-            <Text style={styles.muted}>{lesson.question}</Text>
+            <Text style={styles.muted}>{writingCode ? declarationExercise.instruction : lesson.question}</Text>
           </View>
         </View>
         <View style={[styles.card, local.panel]}>
           <View style={local.row}>
-            <Text style={local.heading}>Пример кода (JavaScript)</Text>
-            <Pressable accessibilityRole="button" disabled={pending || answer === undefined} onPress={reset} style={local.reset}>
+            <Text style={local.heading}>{writingCode ? "Твой код (JavaScript)" : "Пример кода (JavaScript)"}</Text>
+            <Pressable accessibilityRole="button" disabled={pending || !hasInput} onPress={reset} style={local.reset}>
               <Image source={require("../../../assets/exercise-reset.png")} contentFit="contain" style={local.icon} />
               <Text style={local.resetLabel}>Сбросить</Text>
             </Pressable>
           </View>
-          <Text style={[styles.card, styles.body, local.code]}>{lesson.code}</Text>
+          {writingCode ? (
+            <TextInput accessibilityLabel="Твой код JavaScript" placeholder="Напиши свой код здесь…"
+              placeholderTextColor={colors.textMuted} multiline autoCapitalize="none" autoCorrect={false}
+              editable={!pending} value={source} maxLength={declarationExercise.maxLength}
+              onChangeText={value => { setSource(value); setFeedback(undefined); }}
+              style={[styles.card, styles.body, local.code, local.editor]} />
+          ) : <Text style={[styles.card, styles.body, local.code]}>{lesson.code}</Text>}
         </View>
-        {lesson.options.map((option, index) => (
+        {!writingCode && lesson.options.map((option, index) => (
           <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: answer === index }}
             disabled={pending} onPress={() => { setAnswer(index); setFeedback(undefined); }}
             style={[styles.card, answer === index && local.selected]}>
             <Text style={styles.body}>{option}</Text>
           </Pressable>
         ))}
-        <Action label={pending ? "Сохраняем…" : "Проверить"} disabled={!progress.ready || pending || answer === undefined} onPress={() => void check()} />
+        <Action label={pending ? "Сохраняем…" : "Проверить"} disabled={!progress.ready || pending || !hasInput} onPress={() => void check()} />
         {progress.error && <Text accessibilityRole="alert" style={styles.body}>{progress.error}</Text>}
         {feedback && <Text accessibilityRole="alert" style={styles.body}>
           {feedback === "incorrect" ? "Пока неверно. Воспользуйся подсказкой и попробуй ещё раз." : "Не удалось сохранить прогресс. Попробуй ещё раз."}
@@ -89,12 +113,12 @@ function Exercise({ lesson }: { lesson: Lesson }) {
           <Image source={require("../../../assets/star.png")} contentFit="contain" style={local.star} />
           <View style={local.heroText}>
             <Text style={local.heading}>Подсказка</Text>
-            {hint && <Text style={styles.muted}>{lesson.hint}</Text>}
+            {hint && <Text style={styles.muted}>{writingCode ? declarationExercise.hint : lesson.hint}</Text>}
           </View>
         </Pressable>
         <ActionLink href={{ pathname: "/assistant", params: {
           lesson: lesson.id,
-          choice: feedback === "incorrect" ? String(answer) : undefined,
+          choice: !writingCode && feedback === "incorrect" ? String(answer) : undefined,
         } }} label="Спросить ИИ" />
       </View>
     </Screen>
@@ -126,6 +150,8 @@ const local = StyleSheet.create({
   reset: { minHeight: 34, flexDirection: "row", alignItems: "center", gap: 5 },
   resetLabel: { color: colors.accent, fontSize: 11 },
   code: { color: colors.text, fontFamily: "monospace", borderRadius: 6, padding: 10 },
+  mode: { minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.outline, borderRadius: radii.button },
+  editor: { minHeight: 160, textAlignVertical: "top" },
   selected: { borderColor: colors.accent },
   hint: { flexDirection: "row", alignItems: "center", backgroundColor: colors.warmSurface },
   star: { width: 36, height: 37 },
