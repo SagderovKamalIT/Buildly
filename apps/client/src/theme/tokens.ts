@@ -1,0 +1,31 @@
+export const colors = {
+  background: "#fdfbf9",
+  brand: "#fe7422",
+  primary: "#ff7c21",
+  text: "#222222",
+  textMuted: "#757472",
+  border: "#f9f2ec",
+  accent: "#b26bff",
+} as const;
+
+export const spacing = {
+  headerGap: 16,
+  screenInset: 33,
+} as const;
+
+export const radii = {
+  button: 12,
+  featureIcon: 9,
+} as const;
+
+export const sizes = {
+  mobileFrameWidth: 402,
+  buttonHeight: 46,
+  featureIcon: 40,
+} as const;
+
+export const typography = {
+  brand: { fontSize: 53, lineHeight: 67, fontWeight: "700", letterSpacing: -1.06 },
+  featureTitle: { fontSize: 13, fontWeight: "700", letterSpacing: -0.26 },
+  featureDescription: { fontSize: 10, fontWeight: "400", letterSpacing: 0.2 },
+} as const;
