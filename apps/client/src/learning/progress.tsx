@@ -4,7 +4,7 @@ import type { PropsWithChildren } from "react";
 
 import { readLearningProgress, recordCompletion, summarizeActivity } from "./activity";
 import type { LearningProgress } from "./activity";
-import { checkDeclaration, declarationLessonId } from "./declaration";
+import { checkCodeExercise } from "./code-exercises";
 import { lessonXp } from "./lessons";
 import type { Lesson } from "./lessons";
 
@@ -17,7 +17,7 @@ type Progress = {
   ready: boolean;
   error: string | null;
   submit: (lesson: Lesson, answer: number) => Promise<boolean>;
-  submitDeclaration: (lesson: Lesson, source: string) => Promise<boolean>;
+  submitCode: (lesson: Lesson, source: string) => Promise<boolean>;
 };
 
 const ProgressContext = createContext<Progress | null>(null);
@@ -56,12 +56,12 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return answer === lesson.correct && saveCompletion(lesson);
   }
 
-  async function submitDeclaration(lesson: Lesson, source: string) {
-    return lesson.id === declarationLessonId && checkDeclaration(source) && saveCompletion(lesson);
+  async function submitCode(lesson: Lesson, source: string) {
+    return checkCodeExercise(lesson.id, source) && saveCompletion(lesson);
   }
 
   return (
-    <ProgressContext.Provider value={{ completed, activity: summarizeActivity(days), xp: completed.length * lessonXp, ready, error, submit, submitDeclaration }}>
+    <ProgressContext.Provider value={{ completed, activity: summarizeActivity(days), xp: completed.length * lessonXp, ready, error, submit, submitCode }}>
       {children}
     </ProgressContext.Provider>
   );

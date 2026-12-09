@@ -3,7 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { declarationExercise, declarationLessonId } from "../../learning/declaration";
+import { getCodeExercise, maxCodeLength } from "../../learning/code-exercises";
 import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson-result";
 import { lessons } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
@@ -16,7 +16,9 @@ function Exercise({ lesson }: { lesson: Lesson }) {
   const [answer, setAnswer] = useState<number>();
   const [source, setSource] = useState("");
   const [writingCode, setWritingCode] = useState(false);
-  const hasInput = writingCode ? !!source.trim() : answer !== undefined;
+  const exercise = getCodeExercise(lesson.id);
+  const activeExercise = writingCode ? exercise : undefined;
+  const hasInput = activeExercise ? !!source.trim() : answer !== undefined;
   const [feedback, setFeedback] = useState<"correct" | "incorrect" | "error">();
   const [hint, setHint] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -26,8 +28,8 @@ function Exercise({ lesson }: { lesson: Lesson }) {
     if (!hasInput || pending) return;
     setPending(true);
     try {
-      const correct = writingCode
-        ? await progress.submitDeclaration(lesson, source)
+      const correct = activeExercise
+        ? await progress.submitCode(lesson, source)
         : await progress.submit(lesson, answer ?? -1);
       setFeedback(correct ? "correct" : "incorrect");
     } catch {
@@ -47,8 +49,8 @@ function Exercise({ lesson }: { lesson: Lesson }) {
   if (feedback === "correct") {
     return showResult
       ? <LessonResult lesson={lesson} onReview={reset}
-        solution={writingCode ? source.trim() : undefined}
-        explanation={writingCode ? declarationExercise.explanation : undefined} />
+        solution={activeExercise ? [activeExercise.starter, source.trim()].filter(Boolean).join("\n") : undefined}
+        explanation={activeExercise?.explanation} />
       : <LessonSuccess lesson={lesson} onContinue={() => setShowResult(true)} />;
   }
 
@@ -58,12 +60,12 @@ function Exercise({ lesson }: { lesson: Lesson }) {
         <LessonHeader lesson={lesson} />
         <View style={local.hero}>
           <View style={local.heroText}>
-            <Text accessibilityRole="header" style={styles.subtitle}>{writingCode ? "Создай переменную" : lesson.title}</Text>
-            <Text style={styles.muted}>{writingCode ? declarationExercise.instruction : lesson.theory}</Text>
+            <Text accessibilityRole="header" style={styles.subtitle}>{activeExercise?.title ?? lesson.title}</Text>
+            <Text style={styles.muted}>{activeExercise?.instruction ?? lesson.theory}</Text>
           </View>
           <Image source={require("../../../assets/exercise-mascot.svg")} contentFit="contain" style={local.mascot} />
         </View>
-        {lesson.id === declarationLessonId && (
+        {exercise && (
           <Pressable accessibilityRole="button" disabled={pending} onPress={() => {
             reset();
             setWritingCode(!writingCode);
@@ -77,7 +79,7 @@ function Exercise({ lesson }: { lesson: Lesson }) {
           </View>
           <View style={local.heroText}>
             <Text style={local.heading}>Что нужно сделать</Text>
-            <Text style={styles.muted}>{writingCode ? declarationExercise.instruction : lesson.question}</Text>
+            <Text style={styles.muted}>{activeExercise?.instruction ?? lesson.question}</Text>
           </View>
         </View>
         <View style={[styles.card, local.panel]}>
@@ -88,12 +90,15 @@ function Exercise({ lesson }: { lesson: Lesson }) {
               <Text style={local.resetLabel}>Сбросить</Text>
             </Pressable>
           </View>
-          {writingCode ? (
+          {activeExercise ? (
+            <>
+            {!!activeExercise.starter && <Text style={[styles.card, styles.body, local.code]}>{activeExercise.starter}</Text>}
             <TextInput accessibilityLabel="Твой код JavaScript" placeholder="Напиши свой код здесь…"
               placeholderTextColor={colors.textMuted} multiline autoCapitalize="none" autoCorrect={false}
-              editable={!pending} value={source} maxLength={declarationExercise.maxLength}
+              editable={!pending} value={source} maxLength={maxCodeLength}
               onChangeText={value => { setSource(value); setFeedback(undefined); }}
               style={[styles.card, styles.body, local.code, local.editor]} />
+            </>
           ) : <Text style={[styles.card, styles.body, local.code]}>{lesson.code}</Text>}
         </View>
         {!writingCode && lesson.options.map((option, index) => (
@@ -113,7 +118,7 @@ function Exercise({ lesson }: { lesson: Lesson }) {
           <Image source={require("../../../assets/star.png")} contentFit="contain" style={local.star} />
           <View style={local.heroText}>
             <Text style={local.heading}>Подсказка</Text>
-            {hint && <Text style={styles.muted}>{writingCode ? declarationExercise.hint : lesson.hint}</Text>}
+            {hint && <Text style={styles.muted}>{activeExercise?.hint ?? lesson.hint}</Text>}
           </View>
         </Pressable>
         <ActionLink href={{ pathname: "/assistant", params: {
