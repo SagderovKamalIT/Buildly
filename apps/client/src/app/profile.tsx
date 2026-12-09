@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { lessons, lessonXp } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
+import { ProfileIdentity } from "../profile/profile-identity";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
 import { Screen, styles } from "../ui/screen";
 
@@ -24,15 +25,7 @@ export default function Profile() {
       <View style={local.profile}>
         <Text accessibilityRole="header" style={styles.title}>Профиль</Text>
         <Text style={local.caption}>Твой прогресс в JavaScript</Text>
-        <View style={local.identity}>
-          <View style={local.avatarSlot}>
-            <Image source={require("../../assets/avatar.png")} resizeMode="contain" style={local.avatar} />
-          </View>
-          <View>
-            <Text style={local.name}>Buildly User</Text>
-            <Text style={local.accent}>Новичок</Text>
-          </View>
-        </View>
+        <ProfileIdentity />
         <View style={[styles.card, local.level]}>
           <View style={local.badge}><Text style={local.badgeValue}>1</Text></View>
           <View style={local.fillSpace}>
@@ -93,9 +86,6 @@ export default function Profile() {
 const local = StyleSheet.create({
   profile: { width: "100%", maxWidth: sizes.mobileFrameWidth - 66, alignSelf: "center", gap: spacing.headerGap },
   caption: { color: colors.textMuted, fontSize: 11 },
-  identity: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap },
-  avatarSlot: { width: 75, height: 75, borderRadius: radii.button, backgroundColor: colors.warmSurface, alignItems: "center", justifyContent: "center" },
-  avatar: { width: 52, height: 64 },
   name: { color: colors.text, fontWeight: "700", fontSize: 14 },
   accent: { color: colors.accent, fontSize: 13 },
   level: { flexDirection: "row", alignItems: "center", gap: 12 },
