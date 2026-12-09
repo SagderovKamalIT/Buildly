@@ -2,14 +2,15 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text } from "react-native";
 
-import { lessons } from "../../learning/lessons";
+import { findNextLesson, lessons } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
 import { useProgress } from "../../learning/progress";
 import { colors } from "../../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../../ui/screen";
 
-function Exercise({ lesson, next }: { lesson: Lesson; next?: Lesson }) {
+function Exercise({ lesson }: { lesson: Lesson }) {
   const progress = useProgress();
+  const next = findNextLesson(progress.completed);
   const [answer, setAnswer] = useState<number>();
   const [feedback, setFeedback] = useState<"correct" | "incorrect" | "error">();
   const [hint, setHint] = useState(false);
@@ -55,9 +56,14 @@ function Exercise({ lesson, next }: { lesson: Lesson; next?: Lesson }) {
         lesson: lesson.id,
         choice: feedback === "incorrect" ? String(answer) : undefined,
       } }} label="Спросить ИИ" />
-      {feedback === "correct" && next && (
+      {feedback === "correct" && (next ? (
         <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }} label="Следующий урок" />
-      )}
+      ) : (
+        <>
+          <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>
+          <ActionLink href="/profile" label="Посмотреть прогресс" />
+        </>
+      ))}
     </Screen>
   );
 }
@@ -68,10 +74,9 @@ export function generateStaticParams() {
 
 export default function LessonRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const index = lessons.findIndex(lesson => lesson.id === id);
-  const lesson = lessons[index];
+  const lesson = lessons.find(item => item.id === id);
   if (!lesson) return <Screen><Text style={styles.title}>Урок не найден</Text><ActionLink href="/lessons" label="К урокам" /></Screen>;
-  return <Exercise key={lesson.id} lesson={lesson} next={lessons[index + 1]} />;
+  return <Exercise key={lesson.id} lesson={lesson} />;
 }
 
 const local = StyleSheet.create({

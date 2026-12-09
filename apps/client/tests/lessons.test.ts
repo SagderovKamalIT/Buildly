@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { completeLesson, lessons, lessonXp, readProgress } from "../src/learning/lessons.ts";
+import { completeLesson, findNextLesson, lessons, lessonXp, readProgress } from "../src/learning/lessons.ts";
 
 test("all nine lessons have valid correct answers and explanations", () => {
   assert.equal(lessons.length, 9);
@@ -10,6 +10,12 @@ test("all nine lessons have valid correct answers and explanations", () => {
     assert.ok(lesson.options[lesson.correct]);
     assert.ok(lesson.explanation);
   }
+});
+
+test("resume chooses the first unfinished lesson, including out-of-order progress", () => {
+  assert.equal(findNextLesson([])?.id, "variables");
+  assert.equal(findNextLesson(["operators", "variables"])?.id, "types");
+  assert.equal(findNextLesson(lessons.map(lesson => lesson.id)), undefined);
 });
 
 test("wrong and repeated answers do not award XP", () => {

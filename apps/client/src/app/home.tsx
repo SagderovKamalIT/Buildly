@@ -1,11 +1,13 @@
 import { Image, StyleSheet, Text, View } from "react-native";
 
+import { findNextLesson } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, spacing } from "../theme/tokens";
 import { ActionLink, Screen, styles } from "../ui/screen";
 
 export default function Home() {
-  const { completed, error } = useProgress();
+  const { completed, ready, error } = useProgress();
+  const next = ready ? findNextLesson(completed) : undefined;
 
   return (
     <Screen>
@@ -34,7 +36,16 @@ export default function Home() {
         </View>
       </View>
       {error && <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>}
-      <ActionLink href="/lessons" label={completed.length > 0 ? "Продолжить обучение" : "Начать обучение"} />
+      {next ? (
+        <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
+          label={completed.length ? "Продолжить обучение" : "Начать обучение"} />
+      ) : ready && (
+        <>
+          <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>
+          <ActionLink href="/lessons" label="Повторить уроки" />
+        </>
+      )}
+      {!ready && !error && <Text style={styles.muted}>Загружаем прогресс…</Text>}
     </Screen>
   );
 }

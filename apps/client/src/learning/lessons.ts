@@ -114,6 +114,10 @@ export const lessons: readonly Lesson[] = [
 
 export const lessonXp = 20;
 
+export function findNextLesson(completed: readonly string[]) {
+  return lessons.find(lesson => !completed.includes(lesson.id));
+}
+
 export function completeLesson(completed: readonly string[], lesson: Lesson, answer: number) {
   if (answer !== lesson.correct || completed.includes(lesson.id)) return completed;
   return [...completed, lesson.id];
