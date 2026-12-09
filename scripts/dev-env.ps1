@@ -1,6 +1,6 @@
 $projectRoot = Split-Path -Parent $PSScriptRoot
 if ([IO.Path]::GetPathRoot($projectRoot) -ne 'D:\') {
-  throw 'Рабочая копия Buildly должна находиться на диске D:'
+  throw 'Buildly must run from drive D:'
 }
 
 $cacheRoot = 'D:\Development\Buildly-cache'

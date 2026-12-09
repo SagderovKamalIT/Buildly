@@ -1,0 +1,86 @@
+import { Link } from "expo-router";
+import type { Href } from "expo-router";
+import type { PropsWithChildren } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { colors, radii, sizes, spacing } from "../theme/tokens";
+
+const navigation = [
+  { href: "/home", name: "Главная", image: require("../../assets/home.png") },
+  { href: "/lessons", name: "Уроки", image: require("../../assets/lessons.png") },
+  { href: "/assistant", name: "Помощник", image: undefined },
+  { href: "/profile", name: "Профиль", image: require("../../assets/profile.png") },
+] as const;
+
+export function Screen({ children, menu = true }: PropsWithChildren<{ menu?: boolean }>) {
+  return (
+    <SafeAreaView style={styles.safe}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <View style={styles.content}>{children}</View>
+      </ScrollView>
+      {menu && (
+        <View style={styles.navigation}>
+          {navigation.map(item => (
+            <Link key={item.href} href={item.href} replace asChild>
+              <Pressable accessibilityRole="link" style={styles.navButton}>
+                {item.image && <Image source={item.image} style={styles.navIcon} resizeMode="contain" />}
+                <Text style={styles.navLink}>{item.name}</Text>
+              </Pressable>
+            </Link>
+          ))}
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+export function Action({ label, onPress, disabled = false }: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.action, (disabled || pressed) && styles.dimmed]}>
+      <Text style={styles.actionLabel}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function ActionLink({ href, label }: { href: Href; label: string }) {
+  return <Link href={href} style={[styles.action, styles.actionLabel, styles.link]}>{label}</Link>;
+}
+
+export const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  scroll: { flexGrow: 1, alignItems: "center" },
+  content: {
+    width: "100%", maxWidth: sizes.mobileFrameWidth * 1.5, flexGrow: 1,
+    padding: spacing.screenInset, gap: spacing.headerGap,
+  },
+  navigation: {
+    width: "100%", maxWidth: sizes.mobileFrameWidth * 1.5, alignSelf: "center",
+    flexDirection: "row", justifyContent: "space-around",
+    borderTopWidth: 1, borderColor: colors.border,
+  },
+  navButton: { alignItems: "center", justifyContent: "center", gap: 4, minHeight: sizes.buttonHeight },
+  navIcon: { width: 18, height: 18 },
+  navLink: { color: colors.textMuted, fontSize: 11 },
+  title: { color: colors.text, fontSize: 32, fontWeight: "700" },
+  subtitle: { color: colors.text, fontSize: 18, fontWeight: "700" },
+  body: { color: colors.text, fontSize: 15, lineHeight: 22 },
+  muted: { color: colors.textMuted, fontSize: 13, lineHeight: 19 },
+  card: {
+    padding: spacing.headerGap, gap: 8, borderWidth: 1,
+    borderColor: colors.border, borderRadius: radii.button,
+  },
+  action: {
+    minHeight: sizes.buttonHeight, borderRadius: radii.button, backgroundColor: colors.primary,
+    alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.headerGap,
+  },
+  link: { lineHeight: sizes.buttonHeight, textAlign: "center" },
+  actionLabel: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  dimmed: { opacity: 0.55 },
+  input: { minHeight: sizes.buttonHeight, color: colors.text, fontSize: 15 },
+});
