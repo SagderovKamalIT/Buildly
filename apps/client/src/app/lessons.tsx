@@ -5,35 +5,34 @@ import { useProgress } from "../learning/progress";
 import { colors, radii, sizes } from "../theme/tokens";
 import { Screen, styles } from "../ui/screen";
 
-type MapNode = { title: string; glyph: string; color: string; id?: string };
+type MapNode = { title: string; glyph: string; color: string; id: string; outlined?: boolean };
 
 const rows: readonly (readonly (MapNode | null)[])[] = [
   [
     { title: "Переменные", glyph: "let", color: colors.accent, id: "variables" },
     { title: "Типы данных", glyph: "☰", color: colors.success, id: "types" },
-    { title: "Операторы", glyph: "+ −", color: colors.primary },
+    { title: "Операторы", glyph: "+ −", color: colors.primary, id: "operators" },
   ],
-  [null, null, { title: "Строки", glyph: "</>", color: colors.accent, id: "types" }],
+  [null, null, { title: "Строки", glyph: "</>", color: colors.accent, id: "strings" }],
   [
-    { title: "Тернарный оператор", glyph: "?:", color: colors.success },
+    { title: "Тернарный оператор", glyph: "?:", color: colors.success, id: "ternary-operator", outlined: true },
     { title: "Условия", glyph: "if", color: colors.primary, id: "conditions" },
-    { title: "Логические операторы", glyph: "&&", color: colors.yellow },
+    { title: "Логические операторы", glyph: "&&", color: colors.yellow, id: "logical-operators" },
   ],
-  [null, { title: "Массивы", glyph: "[·]", color: colors.accent, id: "arrays" }, null],
+  [null, { title: "Массивы", glyph: "[·]", color: colors.accent, id: "arrays", outlined: true }, null],
   [null, { title: "Функции", glyph: "ƒ", color: colors.success, id: "functions" }, null],
 ];
 
 function Tile({ node, completed }: { node: MapNode; completed: boolean }) {
   const tile = (
     <View style={local.tile}>
-      <View style={[local.square, { borderColor: node.color, backgroundColor: node.id ? node.color : colors.background }]}>
-        <Text style={[local.glyph, { color: node.id ? colors.surface : node.color }]}>{node.glyph}</Text>
+      <View style={[local.square, { borderColor: node.color, backgroundColor: node.outlined ? colors.background : node.color }]}>
+        <Text style={[local.glyph, { color: node.outlined ? node.color : colors.surface }]}>{node.glyph}</Text>
         {completed && <Text accessible={false} style={local.check}>✓</Text>}
       </View>
       <Text style={local.label}>{node.title}</Text>
     </View>
   );
-  if (!node.id) return <View accessibilityLabel={node.title + ", скоро"}>{tile}</View>;
   return (
     <Link href={{ pathname: "/lesson/[id]", params: { id: node.id } }} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={node.title + (completed ? ", пройден" : "")}>{tile}</Pressable>
@@ -59,7 +58,7 @@ export default function Lessons() {
             <View key={row.find(Boolean)?.title} style={local.row}>
               {row.map((node, column) => (
                 <View key={column} style={local.slot}>
-                  {node && <Tile node={node} completed={!!node.id && completed.includes(node.id)} />}
+                  {node && <Tile node={node} completed={completed.includes(node.id)} />}
                 </View>
               ))}
               {index === 1 && <View style={local.mascot}>
@@ -86,7 +85,7 @@ const local = StyleSheet.create({
   tile: { alignItems: "center", gap: 6 },
   square: { width: tileSize, height: tileSize, borderRadius: radii.button, borderWidth: 3, alignItems: "center", justifyContent: "center" },
   glyph: { fontSize: 25, fontFamily: "monospace", fontWeight: "700" },
-  check: { position: "absolute", bottom: 1, right: 4, color: colors.surface, fontSize: 13 },
+  check: { position: "absolute", bottom: 1, right: 4, color: colors.surface, backgroundColor: colors.success, borderRadius: 5, paddingHorizontal: 2, fontSize: 13 },
   label: { color: colors.text, fontSize: 10, textAlign: "center" },
   horizontal: { position: "absolute", height: 2, left: tileSize / 2, right: tileSize / 2, backgroundColor: colors.border },
   firstLine: { top: tileSize / 2 },
