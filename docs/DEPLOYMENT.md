@@ -37,6 +37,14 @@ scp @sshOpts $archive root@92.63.100.15:/root/
 
 На VPS порт 80 занят штатным Nginx. Caddy установлен, но его запуск останавливается с `address already in use`. Использовать отдельный виртуальный хост `deploy/nginx-buildly-firstvds.conf` через `/etc/nginx/conf.d` и проверять `nginx -t` до reload. Конфигурация адресует сборку релиза `c933a2d` и передаёт `/api/auth/*` на 127.0.0.1:8788. До запуска API запросы входа недоступны. После делегирования DNS и появления верной A-записи получить сертификат для основного домена через имеющийся Nginx. Существующие службы и их конфигурации не переключаются на Caddy.
 
+### Включение HTTPS и почты на текущем FirstVDS
+
+Сценарий `deploy/prepare-firstvds-auth.sh` устанавливает Certbot с плагином Nginx и готовит службу `buildly-auth`. Учётные данные хранятся в `/etc/buildly/auth.env` с правами 0640 и доступом сервисной группы. При первом запуске сценарий берёт пароль ограниченной роли из `/srv/buildly/.env` и создаёт секрет одноразовых кодов. Существующий env он сохраняет. Подготовка не включает API.
+
+После того как A-запись `buildly-online.ru` указывает на `92.63.100.15` и внешний HTTP отвечает, запустить `sudo certbot --nginx --redirect -d buildly-online.ru`. Для ACME использовать контакт владельца. Проверить сертификат обычным HTTPS-запросом и продление через `certbot renew --dry-run`. [Certbot для Nginx](https://certbot.eff.org/instructions?os=snap&ws=nginx)
+
+После подтверждения отправителя внести `BUILDLY_SMTP_FROM`, `BUILDLY_SMTP_USER` и `BUILDLY_SMTP_PASSWORD` в `/etc/buildly/auth.env`. Из `/srv/buildly/releases/c933a2d/apps/api` выполнить `sudo -u buildly /usr/local/bin/node --env-file=/etc/buildly/auth.env auth/check-smtp.ts`. При успехе запустить `sudo systemctl enable --now buildly-auth`, проверить `https://buildly-online.ru/api/auth/me` и запросить код в интерфейсе. Факт доставки подтверждается только получением и успешным вводом реального кода.
+
 ## Развёртывание после получения VPS
 
 1. Создать пользователя `buildly` для сервиса. Установить Node.js 24 LTS, Docker с Compose и Caddy. Открыть SSH и порты 80/443. PostgreSQL и Node.js остаются на loopback.
