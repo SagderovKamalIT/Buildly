@@ -33,6 +33,10 @@ scp @sshOpts $archive root@92.63.100.15:/root/
 
 Для первой публикации брать `deploy/Caddyfile.example` из релиза, заменить `buildly.example` на `buildly-online.ru` и указать корень `/srv/buildly/releases/c933a2d/apps/client/dist`. Проверить конфигурацию через `caddy validate`, затем запустить или перезагрузить службу. Для API указывать `BUILDLY_AUTH_ORIGIN=https://buildly-online.ru`. Для Яндекс ID Redirect URI — `https://buildly-online.ru/api/auth/yandex/callback`. Почтовый домен подтвердить отдельно в Postbox.
 
+### Текущий FirstVDS: существующий Nginx
+
+На VPS порт 80 занят штатным Nginx. Caddy установлен, но его запуск останавливается с `address already in use`. Использовать отдельный виртуальный хост `deploy/nginx-buildly-firstvds.conf` через `/etc/nginx/conf.d` и проверять `nginx -t` до reload. Конфигурация адресует сборку релиза `c933a2d` и передаёт `/api/auth/*` на 127.0.0.1:8788. До запуска API запросы входа недоступны. После делегирования DNS и появления верной A-записи получить сертификат для основного домена через имеющийся Nginx. Существующие службы и их конфигурации не переключаются на Caddy.
+
 ## Развёртывание после получения VPS
 
 1. Создать пользователя `buildly` для сервиса. Установить Node.js 24 LTS, Docker с Compose и Caddy. Открыть SSH и порты 80/443. PostgreSQL и Node.js остаются на loopback.
