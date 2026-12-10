@@ -9,8 +9,8 @@ if [[ $EUID -ne 0 || $release != /srv/buildly/releases/* || ! -f $release/compos
 fi
 
 if ! command -v docker >/dev/null; then
-  apt-get update
-  DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2
+  apt-get update </dev/null
+  DEBIAN_FRONTEND=noninteractive apt-get install -y docker.io docker-compose-v2 </dev/null
 fi
 docker compose version
 systemctl start docker
@@ -32,8 +32,8 @@ chmod 600 "$env_file"
 
 compose=(docker compose --project-name buildly --env-file "$env_file" --file "$release/compose.yaml")
 "${compose[@]}" config --quiet
-"${compose[@]}" up -d --wait postgres
-"${compose[@]}" exec -T postgres pg_isready -U buildly -d buildly
+"${compose[@]}" up -d --wait postgres </dev/null
+"${compose[@]}" exec -T postgres pg_isready -U buildly -d buildly </dev/null
 printf 'Node.js: '
 if command -v node >/dev/null; then node --version; else echo 'not installed'; fi
 printf 'Caddy: '
