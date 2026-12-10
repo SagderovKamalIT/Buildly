@@ -30,16 +30,21 @@ export default function Welcome() {
             </View>
           </View>
         ))}
-        <View style={local.start}>
-          <ActionLink href="/onboarding" label="Начать" />
-          <View pointerEvents="none" style={local.arrowSlot}>
-            <Image source={require("../../assets/arrow.png")} resizeMode="contain" style={local.arrow} />
+        <View style={local.actions}>
+          <View>
+            <ActionLink href="/onboarding" label="Начать" />
+            <View pointerEvents="none" style={local.arrowSlot}>
+              <Image source={require("../../assets/arrow.png")} resizeMode="contain" style={local.arrow} />
+            </View>
           </View>
+          {emailSignInAvailable && (
+            <Link href={{ pathname: "/sign-in", params: { from: "welcome" } }}
+              style={[styles.link, local.accountLink]}>
+              У меня уже есть аккаунт
+            </Link>
+          )}
+          <Link href="/home" style={[styles.muted, local.tagline]}>Продолжить обучение</Link>
         </View>
-        <Link href="/home" style={[styles.muted, local.tagline]}>Продолжить обучение</Link>
-        {emailSignInAvailable && (
-          <Link href="/sign-in" style={[styles.muted, local.tagline]}>Войти по почте</Link>
-        )}
         <Text style={[styles.muted, local.tagline]}>Прогресс сохраняется на этом устройстве.</Text>
       </View>
     </Screen>
@@ -57,7 +62,11 @@ const local = StyleSheet.create({
   featureCopy: { flex: 1, gap: 5 },
   featureTitle: { ...typography.featureTitle, color: colors.text },
   featureDetail: { ...typography.featureDescription, color: colors.textMuted },
-  start: { marginTop: spacing.headerGap },
+  actions: { marginTop: spacing.headerGap, gap: spacing.headerGap / 2 },
+  accountLink: {
+    minHeight: sizes.buttonHeight, borderRadius: radii.button, borderWidth: 1,
+    borderColor: colors.outline, color: colors.text, backgroundColor: colors.surface,
+  },
   arrowSlot: { position: "absolute", right: spacing.headerGap, top: 9 },
   arrow: { width: 28, height: 28 },
 });

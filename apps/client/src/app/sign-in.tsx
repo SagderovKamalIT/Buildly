@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 
@@ -11,6 +12,7 @@ type Step =
   | { kind: "account"; user: Account };
 
 export default function SignIn() {
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -99,7 +101,13 @@ export default function SignIn() {
           )}
         </View>
       )}
-      <ActionLink href="/profile" label="Вернуться в профиль" />
+      {step.kind === "account" && from === "welcome" ? (
+        <ActionLink href="/home" label="Продолжить обучение" />
+      ) : from === "welcome" ? (
+        <ActionLink href="/welcome" label="К приветствию" />
+      ) : (
+        <ActionLink href="/profile" label="Вернуться в профиль" />
+      )}
     </Screen>
   );
 }
