@@ -26,7 +26,7 @@ export default function SignIn() {
   const { from, yandex } = useLocalSearchParams<{ from?: string; yandex?: string }>();
   const router = useRouter();
   const starting = from === "start";
-  const { completed, ready: progressReady, error: progressError } = useProgress();
+  const { completed, ready: progressReady, error: progressError, reload: reloadProgress } = useProgress();
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -57,10 +57,10 @@ export default function SignIn() {
   const resuming = starting && step.kind === "account";
   const hasCompletedLessons = completed.length > 0;
   useEffect(() => {
-    if (resuming && (progressReady || progressError)) {
+    if (resuming && progressReady) {
       router.replace(hasCompletedLessons ? "/home" : "/onboarding");
     }
-  }, [hasCompletedLessons, progressError, progressReady, resuming, router]);
+  }, [hasCompletedLessons, progressReady, resuming, router]);
 
   const canSubmit = !pending && (step.kind === "account" ||
     (step.kind === "code" ? code.length === 6 : emailEnabled && email.trim().length > 0));
@@ -131,7 +131,10 @@ export default function SignIn() {
         {!emailSignInAvailable ? (
           <Text style={styles.body}>Вход доступен в веб-версии Buildly с сервером.</Text>
         ) : resuming ? (
-          <Text accessibilityLiveRegion="polite" style={local.status}>Открываем обучение…</Text>
+          <>
+            <Text accessibilityLiveRegion="polite" style={local.status}>{progressError ?? "Открываем обучение…"}</Text>
+            {progressError && <Action label="Повторить загрузку прогресса" onPress={reloadProgress} />}
+          </>
         ) : (
           <View style={[styles.card, local.form]}>
             {step.kind === "account" ? (

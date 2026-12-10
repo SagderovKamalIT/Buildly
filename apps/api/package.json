@@ -10,6 +10,8 @@
     "start:auth": "node --env-file=.env auth-server.ts",
     "check:smtp": "node --env-file=.env auth/check-smtp.ts",
     "db:migrate": "node --env-file=.env.migrate db/migrate.ts",
+    "db:migrate:progress": "node --env-file=.env.migrate db/migrate.ts progress",
+    "db:provision:progress": "node --env-file=.env.migrate db/provision-progress.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

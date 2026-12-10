@@ -4,6 +4,7 @@ import { createAuthMailer } from "./auth/mail.ts";
 import pg from "pg";
 
 import { createAuthHandler } from "./auth/http.ts";
+import { ProgressStore } from "./auth/progress.ts";
 import { AuthStore } from "./auth/store.ts";
 import { createYandexOAuth } from "./auth/yandex.ts";
 
@@ -25,6 +26,11 @@ pool.on("error", () => console.error("Buildly auth database connection lost"));
 await pool.query("SELECT 1 FROM auth_users LIMIT 1");
 
 const store = new AuthStore(pool, secret);
+const progressUrl = process.env.BUILDLY_PROGRESS_DATABASE_URL?.trim();
+const progressPool = progressUrl
+  ? new pg.Pool({ connectionString: progressUrl, max: 3, connectionTimeoutMillis: 5000 })
+  : undefined;
+progressPool?.on("error", () => console.error("Buildly progress database connection lost"));
 const clientId = process.env.BUILDLY_YANDEX_CLIENT_ID?.trim();
 const clientSecret = process.env.BUILDLY_YANDEX_CLIENT_SECRET?.trim();
 if (Boolean(clientId) !== Boolean(clientSecret)) throw new Error("Configure both Buildly Yandex ID credentials");
@@ -37,6 +43,7 @@ const handler = createAuthHandler({
   origin: origin.origin,
   store,
   yandex,
+  progress: progressPool && new ProgressStore(progressPool),
   sendCode: mail && (async (email, code) => {
     await mail.transport.sendMail({
       from: mail.from,

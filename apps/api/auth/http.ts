@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createCode, normalizeEmail } from "./credentials.ts";
+import { gradeAttempt } from "./progress.ts";
+import type { ProgressStore } from "./progress.ts";
 import type { AuthStore } from "./store.ts";
 import { yandexCallback, yandexTransactionAge } from "./yandex.ts";
 import type { YandexOAuth } from "./yandex.ts";
@@ -8,6 +10,7 @@ type AuthOptions = {
   origin: string;
   store: Pick<AuthStore, "issue" | "invalidate" | "verify" | "userFor" | "revoke">;
   sendCode?: (email: string, code: string) => Promise<void>;
+  progress?: Pick<ProgressStore, "read" | "complete">;
   yandex?: { oauth: YandexOAuth; store: Pick<AuthStore, "hasYandex" | "linkYandex" | "signInWithYandex"> };
 };
 
@@ -36,7 +39,7 @@ async function bodyOf(request: IncomingMessage) {
   }
 }
 
-export function createAuthHandler({ origin, store, sendCode, yandex }: AuthOptions) {
+export function createAuthHandler({ origin, store, sendCode, yandex, progress }: AuthOptions) {
   const secure = origin.startsWith("https://");
   const cookie = secure ? "__Host-buildly_session" : "buildly_session";
   const transactionCookie = secure ? "__Host-buildly_yandex" : "buildly_yandex";
@@ -55,6 +58,29 @@ export function createAuthHandler({ origin, store, sendCode, yandex }: AuthOptio
     const token = readCookie(cookie);
     const session = token && /^[\w-]{43}$/u.test(token) ? token : undefined;
     try {
+      if (path === "/api/auth/progress") {
+        const method = request.method;
+        if (method !== "GET" && method !== "POST") return send(response, 405, { error: "Допустимы GET и POST." });
+        if (method === "POST" && request.headers.origin !== origin) {
+          return send(response, 403, { error: "Источник запроса запрещён." });
+        }
+        const user = session ? await store.userFor(session) : null;
+        if (!user) return send(response, 401, { error: "Войди, чтобы сохранить прогресс." });
+        if (!progress) return send(response, 503, { error: "Хранилище прогресса пока недоступно." });
+        if (method === "GET") return send(response, 200, { userId: user.id, progress: await progress.read(user.id) });
+        if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
+          return send(response, 415, { error: "Ожидается JSON." });
+        }
+        const body = await bodyOf(request);
+        const attempt = body && gradeAttempt(body);
+        if (!body || !attempt) return send(response, 400, { error: "Проверь данные задания." });
+        if (!("userId" in body) || body.userId !== user.id) {
+          return send(response, 409, { error: "Аккаунт изменился. Обнови страницу." });
+        }
+        if (!attempt.correct) return send(response, 200, { correct: false });
+        return send(response, 200, { correct: true, progress: await progress.complete(user.id, attempt.lessonId) });
+      }
+
       if (path?.split("?")[0] === yandexCallback) {
         if (request.method !== "GET") return send(response, 405, { error: "Допустим метод GET." });
         if (!yandex) return send(response, 404, { error: "Яндекс ID не настроен." });
@@ -146,7 +172,8 @@ export function createAuthHandler({ origin, store, sendCode, yandex }: AuthOptio
       setCookie(response, result.token, 7 * 86400);
       return send(response, 200, { user: result.user });
     } catch {
-      return send(response, 503, { error: "Вход временно недоступен." });
+      return send(response, 503, { error: path === "/api/auth/progress"
+        ? "Прогресс временно недоступен. Попробуй ещё раз." : "Вход временно недоступен." });
     }
   };
 }

@@ -1,7 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { PropsWithChildren } from "react";
 
+import { emailSignInAvailable, onSessionChange } from "../auth/client";
+import { readAccountProgress, submitAccountAttempt } from "./account-progress";
 import { readLearningProgress, recordCompletion, summarizeActivity } from "./activity";
 import type { LearningProgress } from "./activity";
 import { checkCodeExercise } from "./code-exercises";
@@ -9,6 +11,7 @@ import { lessonXp } from "./lessons";
 import type { Lesson } from "./lessons";
 
 const storageKey = "buildly.progress.v1";
+const emptyProgress: LearningProgress = { completed: [], days: {} };
 
 type Progress = {
   completed: readonly string[];
@@ -16,6 +19,7 @@ type Progress = {
   xp: number;
   ready: boolean;
   error: string | null;
+  reload: () => void;
   submit: (lesson: Lesson, answer: number) => Promise<boolean>;
   submitCode: (lesson: Lesson, source: string) => Promise<boolean>;
 };
@@ -23,45 +27,78 @@ type Progress = {
 const ProgressContext = createContext<Progress | null>(null);
 
 export function ProgressProvider({ children }: PropsWithChildren) {
-  const [progress, setProgress] = useState<LearningProgress>({ completed: [], days: {} });
+  const [progress, setProgress] = useState(emptyProgress);
   const { completed, days } = progress;
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const queue = useRef(Promise.resolve<LearningProgress>({ completed: [], days: {} }));
+  const [userId, setUserId] = useState<string | null>(null);
+  const queue = useRef(Promise.resolve<unknown>(undefined));
+  const version = useRef(0);
+  const renderedVersion = version.current;
 
-  useEffect(() => {
-    const load = AsyncStorage.getItem(storageKey).then(readLearningProgress);
-    queue.current = load;
-    load.then(value => {
+  const reload = useCallback(() => {
+    const current = ++version.current;
+    setReady(false);
+    setError(null);
+    setUserId(null);
+    setProgress(emptyProgress);
+    const load = queue.current.then(async () => {
+      if (current !== version.current) return;
+      const account = emailSignInAvailable ? await readAccountProgress() : null;
+      const value = account?.progress ?? readLearningProgress(await AsyncStorage.getItem(storageKey));
+      if (current !== version.current) return;
+      setUserId(account?.userId ?? null);
       setProgress(value);
       setReady(true);
-    }, () => setError("Не удалось загрузить прогресс. Перезапусти приложение."));
+    }).catch(() => {
+      if (current === version.current) setError("Не удалось загрузить прогресс. Попробуй ещё раз.");
+    });
+    queue.current = load;
   }, []);
+  const invalidate = useCallback(() => { version.current++; }, []);
 
-  async function saveCompletion(lesson: Lesson) {
-    if (!ready) return false;
-    const previousUpdate = queue.current;
-    const update = previousUpdate.then(async previous => {
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = onSessionChange(reload);
+    queueMicrotask(() => { if (active) reload(); });
+    return () => {
+      active = false;
+      unsubscribe();
+      invalidate();
+    };
+  }, [invalidate, reload]);
+
+  async function submitAttempt(lesson: Lesson, attempt: { answer: number } | { source: string }) {
+    const current = renderedVersion;
+    if (!ready) throw new Error("Прогресс ещё загружается.");
+    const update = queue.current.then(async () => {
+      if (current !== version.current) throw new Error("Аккаунт изменился.");
+      if (userId) {
+        const result = await submitAccountAttempt(userId, { lessonId: lesson.id, ...attempt });
+        if (current !== version.current) throw new Error("Аккаунт изменился.");
+        if (result.correct) setProgress(result.progress);
+        return result.correct;
+      }
+      const correct = "answer" in attempt ? attempt.answer === lesson.correct : checkCodeExercise(lesson.id, attempt.source);
+      if (!correct) return false;
+      const previous = readLearningProgress(await AsyncStorage.getItem(storageKey));
       const next = recordCompletion(previous, lesson, lesson.correct);
       if (next !== previous) await AsyncStorage.setItem(storageKey, JSON.stringify(next));
+      if (current !== version.current) throw new Error("Аккаунт изменился.");
       setProgress(next);
-      return next;
+      return true;
     });
-    queue.current = update.catch(() => previousUpdate);
-    await update;
-    return true;
+    queue.current = update.catch(() => undefined);
+    return update;
   }
 
-  async function submit(lesson: Lesson, answer: number) {
-    return answer === lesson.correct && saveCompletion(lesson);
-  }
-
-  async function submitCode(lesson: Lesson, source: string) {
-    return checkCodeExercise(lesson.id, source) && saveCompletion(lesson);
-  }
-
+  const today = userId ? new Date(new Date().toISOString().slice(0, 10) + "T12:00:00") : undefined;
   return (
-    <ProgressContext.Provider value={{ completed, activity: summarizeActivity(days), xp: completed.length * lessonXp, ready, error, submit, submitCode }}>
+    <ProgressContext.Provider value={{
+      completed, activity: summarizeActivity(days, today), xp: completed.length * lessonXp, ready, error, reload,
+      submit: (lesson, answer) => submitAttempt(lesson, { answer }),
+      submitCode: (lesson, source) => submitAttempt(lesson, { source }),
+    }}>
       {children}
     </ProgressContext.Provider>
   );

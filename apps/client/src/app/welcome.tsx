@@ -41,7 +41,9 @@ export default function Welcome() {
             </View>
           </View>
         </View>
-        <Text style={[styles.muted, local.tagline]}>Прогресс сохраняется на этом устройстве.</Text>
+        <Text style={[styles.muted, local.tagline]}>{emailSignInAvailable
+          ? "Войди, чтобы сохранять прогресс в аккаунте."
+          : "Прогресс сохраняется на этом устройстве."}</Text>
       </View>
     </Screen>
   );

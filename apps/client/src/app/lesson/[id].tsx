@@ -110,6 +110,7 @@ function Exercise({ lesson }: { lesson: Lesson }) {
         ))}
         <Action label={pending ? "Сохраняем…" : "Проверить"} disabled={!progress.ready || pending || !hasInput} onPress={() => void check()} />
         {progress.error && <Text accessibilityRole="alert" style={styles.body}>{progress.error}</Text>}
+        {progress.error && <Action label="Повторить загрузку прогресса" onPress={progress.reload} />}
         {feedback && <Text accessibilityRole="alert" style={styles.body}>
           {feedback === "incorrect" ? "Пока неверно. Воспользуйся подсказкой и попробуй ещё раз." : "Не удалось сохранить прогресс. Попробуй ещё раз."}
         </Text>}

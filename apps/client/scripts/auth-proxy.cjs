@@ -1,6 +1,6 @@
 const { request: httpRequest } = require("node:http");
 
-const routes = new Set(["me", "request-code", "verify-code", "logout", "yandex/start", "yandex/callback"].map(action => `/api/auth/${action}`));
+const routes = new Set(["me", "request-code", "verify-code", "logout", "yandex/start", "yandex/callback", "progress"].map(action => `/api/auth/${action}`));
 
 function authProxy(request, response, port = 8788) {
   if (!routes.has(request.url?.split("?")[0])) return false;

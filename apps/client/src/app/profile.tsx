@@ -6,7 +6,7 @@ import { lessons, lessonXp } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { ProfileIdentity } from "../profile/profile-identity";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { ActionLink, Screen, styles } from "../ui/screen";
+import { Action, ActionLink, Screen, styles } from "../ui/screen";
 
 function ProgressBar({ value }: { value: number }) {
   return (
@@ -17,7 +17,7 @@ function ProgressBar({ value }: { value: number }) {
 }
 
 export default function Profile() {
-  const { completed, activity, xp, ready, error } = useProgress();
+  const { completed, activity, xp, ready, error, reload } = useProgress();
   const totalXp = lessons.length * lessonXp;
   const ratio = ready ? completed.length / lessons.length : 0;
 
@@ -36,6 +36,7 @@ export default function Profile() {
             <Text style={local.caption}>{error ?? (ready ? `${xp} XP / ${totalXp} XP` : "Загрузка…")}</Text>
           </View>
         </View>
+        {error && <Action label="Повторить загрузку прогресса" onPress={reload} />}
         <View style={local.stats}>
           <View style={[styles.card, local.stat]}>
             <Image source={require("../../assets/flame.png")} resizeMode="contain" style={local.statIcon} />
