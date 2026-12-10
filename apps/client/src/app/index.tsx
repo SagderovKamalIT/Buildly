@@ -1,12 +1,22 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link } from "expo-router";
+import { Link, useFocusEffect, useRouter } from "expo-router";
+import { useCallback } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, sizes, spacing } from "../theme/tokens";
 
+const introDurationMs = 2000;
+
 export default function Intro() {
+  const router = useRouter();
+
+  useFocusEffect(useCallback(() => {
+    const timer = setTimeout(() => router.replace("/welcome"), introDurationMs);
+    return () => clearTimeout(timer);
+  }, [router]));
+
   return (
     <LinearGradient colors={[colors.introTop, colors.introBottom]} style={local.screen}>
       <SafeAreaView style={local.screen}>
@@ -25,7 +35,7 @@ export default function Intro() {
               <Image source={require("../../assets/intro-mascot.svg")} contentFit="contain" style={local.mascot} />
               <Image source={require("../../assets/intro-shadow.svg")} contentFit="contain" style={local.shadow} />
             </View>
-            <Link href="/welcome" asChild>
+            <Link href="/welcome" replace asChild>
               <Pressable accessibilityRole="link" style={local.start}>
                 <Text style={local.startLabel}>Начни свой путь</Text>
                 <View style={local.circle}>
