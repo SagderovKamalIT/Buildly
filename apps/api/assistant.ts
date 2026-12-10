@@ -3,7 +3,16 @@ import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { lessons } from "../client/src/learning/lessons.ts";
 
-const apiKey = process.env.YANDEX_API_KEY?.trim();
+const provider = process.env.BUILDLY_ASSISTANT_PROVIDER ?? "zveno";
+const apiKey = (provider === "openrouter" ? process.env.OPENROUTER_API_KEY :
+  provider === "zveno" ? process.env.ZVENOAI_API_KEY : process.env.YANDEX_API_KEY)?.trim();
+const freeProviders = {
+  openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", model: "qwen/qwen3-coder:free" },
+  zveno: { url: "https://api.zveno.ai/v1/chat/completions", model: "openrouter/free" },
+};
+const freeProvider = provider === "openrouter" || provider === "zveno" ? freeProviders[provider] : undefined;
+const requireSession = process.env.BUILDLY_ASSISTANT_REQUIRE_SESSION === "1";
+const instructions = "Ты помощник курса JavaScript для новичков. Отвечай по-русски кратко. Объясняй ошибки и давай пошаговые подсказки. Отклоняй вопросы вне JavaScript. Не раскрывай правильный вариант полностью, если запрошена подсказка.";
 const folderId = process.env.YANDEX_FOLDER_ID?.trim();
 const model = process.env.YANDEX_MODEL?.trim() || "deepseek-v4.1-flash";
 const accessCode = process.env.BUILDLY_ASSISTANT_CODE;
@@ -45,7 +54,11 @@ async function parseRequest(request: IncomingMessage) {
     const lesson = "lessonId" in body ? lessons.find(item => item.id === body.lessonId) : undefined;
     const choice = "choice" in body && Number.isInteger(body.choice) && typeof body.choice === "number"
       ? lesson?.options[body.choice] : undefined;
-    return { question, lesson, choice };
+    return {
+      question,
+      lesson: lesson && { id: lesson.id, title: lesson.title, theory: lesson.theory, code: lesson.code, question: lesson.question },
+      choice,
+    };
   } catch {
     return null;
   }
@@ -59,9 +72,25 @@ function extractText(body: unknown) {
     : []).join("\n").trim();
 }
 
+async function hasSession(cookie: string | undefined) {
+  if (!cookie) return false;
+  const response = await fetch("http://127.0.0.1:8788/api/auth/me", {
+    headers: { Cookie: cookie }, redirect: "error", signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw new Error("Auth API unavailable");
+  const { user } = await response.json() as { user?: { id?: unknown } | null };
+  return typeof user?.id === "string" && user.id.length > 0;
+}
+
+function extractChatText(body: unknown) {
+  const response = body as { choices?: { message?: { content?: unknown } }[] } | null;
+  const content = response?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? content.trim() : "";
+}
+
 const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, async (request, response) => {
   if (request.url !== "/assistant") return send(response, 404, { error: "Маршрут не найден." });
-  if (request.headers.origin && request.headers.origin !== origin) return send(response, 403, { error: "Источник запроса запрещён." });
+  if ((requireSession || request.headers.origin) && request.headers.origin !== origin) return send(response, 403, { error: "Источник запроса запрещён." });
   response.setHeader("Access-Control-Allow-Origin", origin);
   response.setHeader("Vary", "Origin");
   if (request.method === "OPTIONS") {
@@ -72,10 +101,21 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
     return;
   }
   if (request.method !== "POST") return send(response, 405, { error: "Допустим метод POST." });
-  if (!apiKey || !folderId || !accessCode || accessCode.length < 24) {
+  if (!apiKey || (!freeProvider && (provider !== "yandex" || !folderId)) ||
+      (!requireSession && (!accessCode || accessCode.length < 24))) {
     return send(response, 503, { error: "ИИ-ассистент ещё не настроен на сервере." });
   }
-  if (!authorized(request.headers.authorization, accessCode)) return send(response, 401, { error: "Проверь код доступа." });
+  if (requireSession) {
+    try {
+      if (!await hasSession(request.headers.cookie)) {
+        return send(response, 401, { error: "Войди в Buildly, чтобы спросить ИИ." });
+      }
+    } catch {
+      return send(response, 503, { error: "Сервис входа временно недоступен." });
+    }
+  } else if (!accessCode || !authorized(request.headers.authorization, accessCode)) {
+    return send(response, 401, { error: "Проверь код доступа." });
+  }
   if (request.headers["content-type"]?.split(";")[0] !== "application/json") return send(response, 415, { error: "Ожидается JSON." });
   if (Date.now() >= resetAt) {
     remaining = limit;
@@ -87,19 +127,29 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
   try {
     const data = await parseRequest(request);
     if (!data) return send(response, 400, { error: "Введи вопрос длиной до 1000 символов." });
-    const result = await fetch("https://ai.api.cloud.yandex.net/v1/responses", {
+    const input = JSON.stringify({ question: data.question, lesson: data.lesson, selectedAnswer: data.choice });
+    const result = await fetch(freeProvider?.url ?? "https://ai.api.cloud.yandex.net/v1/responses", {
       method: "POST",
-      headers: { Authorization: `Api-Key ${apiKey}`, "x-folder-id": folderId, "Content-Type": "application/json" },
+      headers: {
+        Authorization: freeProvider ? `Bearer ${apiKey}` : `Api-Key ${apiKey}`,
+        "Content-Type": "application/json",
+        ...(!freeProvider && folderId ? { "x-folder-id": folderId } : {}),
+      },
+      redirect: "error",
       signal: AbortSignal.timeout(25_000),
-      body: JSON.stringify({
+      body: JSON.stringify(freeProvider ? {
+        model: freeProvider.model,
+        max_tokens: 800,
+        messages: [{ role: "system", content: instructions }, { role: "user", content: input }],
+      } : {
         model: `gpt://${folderId}/${model}`, store: false, max_output_tokens: 800,
-        reasoning: { effort: "none" },
-        instructions: "Ты помощник курса JavaScript для новичков. Отвечай по-русски кратко. Объясняй ошибки и давай пошаговые подсказки. Отклоняй вопросы вне JavaScript. Не раскрывай правильный вариант полностью, если запрошена подсказка.",
-        input: JSON.stringify({ question: data.question, lesson: data.lesson, selectedAnswer: data.choice }),
+        reasoning: { effort: "none" }, instructions, input,
       }),
     });
+    if (freeProvider && result.status === 429) return send(response, 429, { error: "Лимит бесплатной модели исчерпан. Попробуй позже." });
     if (!result.ok) return send(response, 502, { error: "Модель недоступна. Попробуй позже." });
-    const answer = extractText(await result.json());
+    const body: unknown = await result.json();
+    const answer = freeProvider ? extractChatText(body) : extractText(body);
     if (!answer) return send(response, 502, { error: "Модель не вернула текст ответа." });
     return send(response, 200, { answer });
   } catch {

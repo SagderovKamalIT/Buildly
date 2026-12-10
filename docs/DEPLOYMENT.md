@@ -57,6 +57,13 @@ scp @sshOpts $archive root@92.63.100.15:/root/
 
 Локальный флаг `BUILDLY_SMTP_DISABLED_LOCAL=1` допускается только при явно разрешённом HTTP на loopback. У production-конфигурации с HTTPS этот флаг должен быть выключен. Для локальной проверки без SMTP см. README.
 
+## Бесплатный ИИ на FirstVDS
+
+1. Разместить новый релиз с исходниками и Web-экспортом. Настроить симлинк `/srv/buildly/current` на этот релиз для службы помощника. Для HTTPS-сайта переключить корень приложения на новый Web-экспорт. Оставить существующий HTTP webroot ACME до согласованного изменения настроек продления.
+2. Создать приватный `/etc/buildly/assistant.env` с правами 0640 и доступом сервисной группы `buildly`. Основной вариант пилота — `BUILDLY_ASSISTANT_PROVIDER=zveno` и `ZVENOAI_API_KEY`. Для бесплатного Qwen указать `BUILDLY_ASSISTANT_PROVIDER=openrouter` и `OPENROUTER_API_KEY`. Для обоих указать `BUILDLY_ASSISTANT_REQUIRE_SESSION=1`, `BUILDLY_WEB_ORIGIN=https://buildly-online.ru` и `BUILDLY_API_PORT=8787`. Секреты остаются на VPS.
+3. Установить `deploy/buildly-assistant.service` в systemd, выполнить daemon-reload и запустить службу. Добавить точный маршрут `/api/assistant` в действующий HTTPS-блок Nginx по образцу из `deploy/nginx-buildly-firstvds.conf`. Проверить `nginx -t` перед reload.
+4. Убедиться, что анонимный POST получает 401, затем войти и задать вопрос по уроку. Проверить объяснение на русском, подсказку и поведение при лимите 429. Если ZvenoAI недоступен с VPS, можно вручную переключить конфигурацию на бесплатный Qwen в OpenRouter и перезапустить службу. Автоматического платного перехода нет.
+
 ## Яндекс ID для веб-версии
 
 1. Создать [приложение для авторизации Яндекс ID](https://oauth.yandex.ru/client/new/id/) с названием Buildly и платформой «Веб-сервисы». Указать ссылку на сайт Buildly и Redirect URI `https://<домен>/api/auth/yandex/callback`. Схема, домен и путь должны совпадать с `BUILDLY_AUTH_ORIGIN` и указанным маршрутом. Для отдельного локального OAuth-приложения можно зарегистрировать `http://localhost:8081/api/auth/yandex/callback` и явно разрешить локальный HTTP.

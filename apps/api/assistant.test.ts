@@ -31,7 +31,7 @@ test("assistant validates requests and returns contextual model text or a provid
   const preload = `data:text/javascript,${encodeURIComponent(providerStub)}`;
   const child = spawn(process.execPath, ["--import", preload, "apps/api/assistant.ts"], {
     stdio: ["ignore", "pipe", "pipe"],
-    env: { ...process.env, YANDEX_API_KEY: "test", YANDEX_FOLDER_ID: "test-folder", YANDEX_MODEL: "",
+    env: { ...process.env, BUILDLY_ASSISTANT_PROVIDER: "yandex", YANDEX_API_KEY: "test", YANDEX_FOLDER_ID: "test-folder", YANDEX_MODEL: "",
       BUILDLY_ASSISTANT_CODE: code, BUILDLY_API_PORT: "18787", BUILDLY_WEB_ORIGIN: "http://localhost:8081" },
   });
   const exit = once(child, "exit");

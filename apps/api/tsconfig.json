@@ -10,6 +10,7 @@
     ]
   },
   "include": [
+    "assistant.ts",
     "auth-server.ts",
     "auth/**/*.ts",
     "db/**/*.ts"

@@ -90,9 +90,11 @@ API на 8788 доступен через Expo `http://localhost:8082/api/auth/m
 
 ## ИИ-ассистент
 
-Помощник использует **DeepSeek V4.1 Flash через Yandex AI Studio**. Создай сервисный аккаунт с ролью `ai.languageModels.user` и API-ключ с областью `yc.ai.foundationModels.execute`. [Инструкция Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/create-prompt).
+Для бесплатного пилота по умолчанию используется `BUILDLY_ASSISTANT_PROVIDER=zveno` и маршрут `openrouter/free`. Дополнительный бесплатный вариант — `openrouter` с `qwen/qwen3-coder:free`. Ключ для выбранного сервиса остаётся на сервере. Настройка FirstVDS и проверка живого ответа описаны в [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
-Скопируй `apps/api/.env.example` в `apps/api/.env`. Заполни `YANDEX_API_KEY`, `YANDEX_FOLDER_ID` и секретный случайный `BUILDLY_ASSISTANT_CODE` длиной от 24 символов. `YANDEX_MODEL` по умолчанию равен `deepseek-v4.1-flash`. Для сравнения с Qwen можно указать `qwen3.6-35b-a3b`. Из корня репозитория запусти:
+**Платный вариант по отдельному согласованию.** Для DeepSeek V4.1 Flash через Yandex AI Studio явно укажи `BUILDLY_ASSISTANT_PROVIDER=yandex`. Создай сервисный аккаунт с ролью `ai.languageModels.user` и API-ключ с областью `yc.ai.foundationModels.execute`. [Инструкция Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/create-prompt).
+
+Для локального запуска заполни `ZVENOAI_API_KEY` в `apps/api/.env` и задай секретный случайный `BUILDLY_ASSISTANT_CODE` длиной от 24 символов. Скопируй образец только при отсутствии существующего файла. Для выбранного вручную режима `yandex` дополнительно нужны `YANDEX_API_KEY` и `YANDEX_FOLDER_ID`. `YANDEX_MODEL` по умолчанию равен `deepseek-v4.1-flash`. Для сравнения с Qwen можно указать `qwen3.6-35b-a3b`. Из корня репозитория запусти:
 
 ```sh
 node --env-file=apps/api/.env apps/api/assistant.ts
@@ -100,7 +102,7 @@ node --env-file=apps/api/.env apps/api/assistant.ts
 
 В другом PowerShell запусти Expo Web через `npm run web -- --localhost` и открой `http://localhost:8081/assistant`. Локальный прокси Metro читает код из `apps/api/.env` и передаёт его серверу на порту 8787. Пользователь вводит только вопрос. `EXPO_PUBLIC_ASSISTANT_URL` предназначен для внешнего HTTPS-шлюза.
 
-Endpoint слушает loopback. Для внешнего доступа используй защищённый шлюз, описанный в разделе GitHub Pages. Для живой проверки открой урок «Переменные», нажми «Спросить ИИ» и спроси: «Почему после нового присваивания вывод меняется?» Проверь, что ответ учитывает пример урока. Запросы оплачиваются по [тарифам Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/pricing).
+Endpoint слушает loopback. Для внешнего доступа используй защищённый шлюз, описанный в разделе GitHub Pages. Для живой проверки открой урок «Переменные», нажми «Спросить ИИ» и спроси: «Почему после нового присваивания вывод меняется?» Проверь, что ответ учитывает пример урока. Для режима `yandex` запросы оплачиваются по [тарифам Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/pricing).
 
 ## Проверки и комплект РИД
 
