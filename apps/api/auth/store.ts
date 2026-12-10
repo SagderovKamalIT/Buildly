@@ -84,6 +84,35 @@ export class AuthStore {
     });
   }
 
+  async hasYandex(userId: string) {
+    const { rowCount } = await this.pool.query("SELECT 1 FROM auth_yandex_identities WHERE user_id = $1", [userId]);
+    return rowCount === 1;
+  }
+
+  async linkYandex(subject: string, session: string) {
+    return this.transaction(async client => {
+      await client.query(`
+        INSERT INTO auth_yandex_identities (subject, user_id)
+        SELECT $1, user_id FROM auth_sessions WHERE token_hash = $2 AND expires_at > now()
+        ON CONFLICT DO NOTHING
+      `, [subject, sessionDigest(session)]);
+      const { rowCount } = await client.query(`
+        SELECT 1 FROM auth_yandex_identities AS y JOIN auth_sessions AS s ON y.user_id = s.user_id
+        WHERE y.subject = $1 AND s.token_hash = $2 AND s.expires_at > now()
+      `, [subject, sessionDigest(session)]);
+      return rowCount === 1;
+    });
+  }
+
+  async signInWithYandex(subject: string) {
+    const token = newSession();
+    const { rowCount } = await this.pool.query(`
+      INSERT INTO auth_sessions (token_hash, user_id, expires_at)
+      SELECT $2, user_id, now() + interval '7 days' FROM auth_yandex_identities WHERE subject = $1
+    `, [subject, sessionDigest(token)]);
+    return rowCount === 1 ? token : null;
+  }
+
   async userFor(token: string) {
     const { rows: [user] } = await this.pool.query<User>(`
       SELECT u.id, u.email FROM auth_sessions AS s JOIN auth_users AS u ON u.id = s.user_id

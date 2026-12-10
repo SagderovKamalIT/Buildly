@@ -1,11 +1,14 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createCode, normalizeEmail } from "./credentials.ts";
 import type { AuthStore } from "./store.ts";
+import { yandexCallback, yandexTransactionAge } from "./yandex.ts";
+import type { YandexOAuth } from "./yandex.ts";
 
 type AuthOptions = {
   origin: string;
   store: Pick<AuthStore, "issue" | "invalidate" | "verify" | "userFor" | "revoke">;
   sendCode: (email: string, code: string) => Promise<void>;
+  yandex?: { oauth: YandexOAuth; store: Pick<AuthStore, "hasYandex" | "linkYandex" | "signInWithYandex"> };
 };
 
 function send(response: ServerResponse, status: number, body: object) {
@@ -33,20 +36,69 @@ async function bodyOf(request: IncomingMessage) {
   }
 }
 
-export function createAuthHandler({ origin, store, sendCode }: AuthOptions) {
+export function createAuthHandler({ origin, store, sendCode, yandex }: AuthOptions) {
   const secure = origin.startsWith("https://");
   const cookie = secure ? "__Host-buildly_session" : "buildly_session";
-  function setCookie(response: ServerResponse, token: string, maxAge: number) {
-    response.setHeader("Set-Cookie", `${cookie}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`);
+  const transactionCookie = secure ? "__Host-buildly_yandex" : "buildly_yandex";
+  function setCookie(response: ServerResponse, token: string, maxAge: number, name = cookie) {
+    response.appendHeader("Set-Cookie", `${name}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`);
+  }
+  function redirectYandex(response: ServerResponse, status: string) {
+    response.writeHead(303, {
+      Location: `/sign-in?yandex=${status}`, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+    }).end();
   }
   return async (request: IncomingMessage, response: ServerResponse) => {
     const path = request.url;
-    const token = request.headers.cookie?.split(/;\s*/u).find(value => value.startsWith(`${cookie}=`))?.slice(cookie.length + 1);
+    const readCookie = (name: string) => request.headers.cookie?.split(/;\s*/u)
+      .find(value => value.startsWith(`${name}=`))?.slice(name.length + 1);
+    const token = readCookie(cookie);
     const session = token && /^[\w-]{43}$/u.test(token) ? token : undefined;
     try {
+      if (path?.split("?")[0] === yandexCallback) {
+        if (request.method !== "GET") return send(response, 405, { error: "Допустим метод GET." });
+        if (!yandex) return send(response, 404, { error: "Яндекс ID не настроен." });
+        setCookie(response, "", 0, transactionCookie);
+        try {
+          const query = new URLSearchParams(path.slice(yandexCallback.length + 1));
+          const subject = await yandex.oauth.identify(query, readCookie(transactionCookie) ?? "", session);
+          if (!subject) return redirectYandex(response, "failed");
+          if (session) {
+            return redirectYandex(response, await yandex.store.linkYandex(subject, session) ? "linked" : "conflict");
+          }
+          const newToken = await yandex.store.signInWithYandex(subject);
+          if (!newToken) return redirectYandex(response, "unlinked");
+          setCookie(response, newToken, 7 * 86400);
+          return redirectYandex(response, "signed-in");
+        } catch {
+          return redirectYandex(response, "failed");
+        }
+      }
+
+      if (path === "/api/auth/yandex/start") {
+        if (request.method !== "POST") return send(response, 405, { error: "Допустим метод POST." });
+        if (request.headers.origin !== origin) return send(response, 403, { error: "Источник запроса запрещён." });
+        if (!yandex) return send(response, 404, { error: "Яндекс ID не настроен." });
+        if (session && !await store.userFor(session)) {
+          setCookie(response, "", 0);
+          return send(response, 401, { error: "Сессия истекла. Попробуй снова." });
+        }
+        if (request.headers["content-type"]?.split(";")[0] !== "application/json") {
+          return send(response, 415, { error: "Ожидается JSON." });
+        }
+        const body = await bodyOf(request);
+        const mode = body && "mode" in body ? body.mode : undefined;
+        if ((mode !== "link" && mode !== "sign-in") || (mode === "link") !== Boolean(session)) {
+          return send(response, 409, { error: "Состояние аккаунта изменилось. Обнови страницу." });
+        }
+        const { authorizeUrl, transaction } = yandex.oauth.begin(session);
+        setCookie(response, transaction, yandexTransactionAge, transactionCookie);
+        return send(response, 200, { authorizeUrl });
+      }
+
       if (path === "/api/auth/me" && request.method === "GET") {
         const user = session ? await store.userFor(session) : null;
-        return send(response, 200, { user });
+        return send(response, 200, yandex ? { user, yandexEnabled: true, yandexLinked: user ? await yandex.store.hasYandex(user.id) : false } : { user });
       }
 
       if (path !== "/api/auth/request-code" && path !== "/api/auth/verify-code" && path !== "/api/auth/logout") {

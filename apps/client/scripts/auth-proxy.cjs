@@ -1,9 +1,9 @@
 const { request: httpRequest } = require("node:http");
 
-const routes = new Set(["me", "request-code", "verify-code", "logout"].map(action => `/api/auth/${action}`));
+const routes = new Set(["me", "request-code", "verify-code", "logout", "yandex/start", "yandex/callback"].map(action => `/api/auth/${action}`));
 
 function authProxy(request, response, port = 8788) {
-  if (!routes.has(request.url)) return false;
+  if (!routes.has(request.url?.split("?")[0])) return false;
   const host = request.headers.host ?? "";
   if (!/^(localhost|127\.0\.0\.1|\[::1\])(:[0-9]+)?$/u.test(host) ||
       !["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(request.socket.remoteAddress)) {
@@ -21,6 +21,8 @@ function authProxy(request, response, port = 8788) {
   }, result => {
     const reply = { "Cache-Control": "no-store", "Content-Type": "application/json; charset=utf-8" };
     if (result.headers["set-cookie"]) reply["Set-Cookie"] = result.headers["set-cookie"];
+    if (result.headers.location) reply.Location = result.headers.location;
+    if (result.headers["referrer-policy"]) reply["Referrer-Policy"] = result.headers["referrer-policy"];
     response.writeHead(result.statusCode, reply);
     result.on("error", () => response.destroy());
     result.pipe(response);

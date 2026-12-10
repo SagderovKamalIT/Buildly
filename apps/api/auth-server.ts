@@ -4,6 +4,7 @@ import pg from "pg";
 
 import { createAuthHandler } from "./auth/http.ts";
 import { AuthStore } from "./auth/store.ts";
+import { createYandexOAuth } from "./auth/yandex.ts";
 
 function requireEnv(name: string) {
   const value = process.env[name]?.trim();
@@ -39,9 +40,19 @@ const mail = nodemailer.createTransport({
   auth: { user: requireEnv("BUILDLY_SMTP_USER"), pass: requireEnv("BUILDLY_SMTP_PASSWORD") },
 });
 
+const store = new AuthStore(pool, secret);
+const clientId = process.env.BUILDLY_YANDEX_CLIENT_ID?.trim();
+const clientSecret = process.env.BUILDLY_YANDEX_CLIENT_SECRET?.trim();
+if (Boolean(clientId) !== Boolean(clientSecret)) throw new Error("Configure both Buildly Yandex ID credentials");
+const yandex = clientId && clientSecret
+  ? { oauth: createYandexOAuth({ origin: origin.origin, secret, clientId, clientSecret }), store }
+  : undefined;
+if (yandex) await pool.query("SELECT 1 FROM auth_yandex_identities LIMIT 1");
+
 const handler = createAuthHandler({
   origin: origin.origin,
-  store: new AuthStore(pool, secret),
+  store,
+  yandex,
   async sendCode(email, code) {
     await mail.sendMail({
       from,

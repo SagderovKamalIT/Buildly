@@ -6,8 +6,8 @@ export const emailSignInAvailable =
 export type Account = { id: string; email: string };
 
 export async function authRequest<Result>(
-  action: "me" | "request-code" | "verify-code" | "logout",
-  body?: { email: string } | { challengeId: string; code: string },
+  action: "me" | "request-code" | "verify-code" | "logout" | "yandex/start",
+  body?: { email: string } | { challengeId: string; code: string } | { mode: "link" | "sign-in" },
 ): Promise<Result> {
   const unavailable = "Вход временно недоступен. Попробуй позже.";
   const response = await fetch(`/api/auth/${action}`, {

@@ -17,6 +17,10 @@ test("local auth proxy forwards the origin, body and session cookie", async t =>
   const setCookie = cookie + "; HttpOnly; SameSite=Lax";
   let received;
   const upstreamPort = await listen(t, async (request, response) => {
+    if (request.url === "/api/auth/yandex/callback?code=example&state=state") {
+      response.writeHead(303, { Location: "/sign-in?yandex=linked", "Referrer-Policy": "no-referrer" }).end();
+      return;
+    }
     let body = "";
     for await (const chunk of request) body += chunk;
     received = [request.method, request.url, request.headers.origin, request.headers.cookie, body];
@@ -38,4 +42,8 @@ test("local auth proxy forwards the origin, body and session cookie", async t =>
   assert.deepEqual(await response.json(), {});
   assert.deepEqual(received, ["POST", "/api/auth/verify-code", origin, cookie, body]);
   assert.equal((await fetch(origin + "/api/auth/unknown")).status, 404);
+  const callback = await fetch(origin + "/api/auth/yandex/callback?code=example&state=state", { redirect: "manual" });
+  assert.equal(callback.status, 303);
+  assert.equal(callback.headers.get("location"), "/sign-in?yandex=linked");
+  assert.equal(callback.headers.get("referrer-policy"), "no-referrer");
 });
