@@ -1,0 +1,17 @@
+buildly.example {
+	encode zstd gzip
+
+	handle /api/auth/* {
+		reverse_proxy 127.0.0.1:8788
+	}
+
+	handle /api/* {
+		respond 404
+	}
+
+	handle {
+		root * /srv/buildly/apps/client/dist
+		try_files {path} {path}.html {path}/index.html =404
+		file_server
+	}
+}

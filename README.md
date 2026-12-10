@@ -53,6 +53,10 @@ npm run web
 
 GitHub Pages размещает статический клиент. Для помощника нужен отдельный HTTPS-шлюз с аутентификацией пользователей и серверной передачей кода Buildly. После развёртывания шлюза укажи его адрес в репозиторной переменной `BUILDLY_ASSISTANT_URL`. Клиент отправляет браузерные credentials, а шлюз разрешает origin `https://sagderovkamalit.github.io`. Ключ Яндекса и код Buildly хранятся на серверной стороне.
 
+## Сервер и вход по почте
+
+Для VPS выбран AdminVPS Promo. В [инструкции развёртывания](docs/DEPLOYMENT.md) описаны заказ, запуск PostgreSQL, миграция, настройка Postbox и HTTPS. API входа по коду готов к проверке на VPS. Интерфейс входа и синхронизация прогресса пока не подключены.
+
 ## ИИ-ассистент
 
 Помощник использует **DeepSeek V4.1 Flash через Yandex AI Studio**. Создай сервисный аккаунт с ролью `ai.languageModels.user` и API-ключ с областью `yc.ai.foundationModels.execute`. [Инструкция Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/create-prompt).

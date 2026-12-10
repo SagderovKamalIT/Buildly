@@ -1,0 +1,26 @@
+# Первый сервер Buildly
+
+## Заказ
+
+AdminVPS в России, Москва, линейка «Стандартные 3,6 ГГц», тариф Promo. Конфигурация 1 vCPU, 2 ГБ RAM, 30 ГБ NVMe. Начать с оплаты за месяц. В панели проверить итоговую цену, наличие публичного IPv4 и условия резервных копий. Выбрать Ubuntu 24.04 LTS x64, если доступна, и вход по публичному SSH-ключу. Для Caddy, Node.js и Docker платная панель управления не нужна. [AdminVPS](https://adminvps.ru/vps/vps_russia.php)
+
+## Развёртывание после получения VPS
+
+1. Создать пользователя `buildly` для сервиса. Установить Node.js 24 LTS, Docker с Compose и Caddy. Открыть SSH и порты 80/443. PostgreSQL и Node.js остаются на loopback.
+2. Разместить код в `/srv/buildly`. Собрать обычный статический экспорт через `npm ci` и `npm run build:web` в `apps/client`. Для VPS нужен экспорт в корне домена без префикса GitHub Pages. Сборку можно выполнить заранее и перенести только `dist`.
+3. Скопировать образцы `.env.example`, `apps/api/.env.example` и `apps/api/.env.migrate.example` в `.env`, `apps/api/.env` и `apps/api/.env.migrate` соответственно. Ограничить права на файлы. Сгенерировать три независимых секрета командой `openssl rand -hex 32` для `BUILDLY_DB_PASSWORD` (владелец базы), `BUILDLY_DB_APP_PASSWORD` (роль API) и `BUILDLY_AUTH_OTP_SECRET` (коды). Оба пароля БД внести в корневой `.env`. В `.env.migrate` указать `DATABASE_URL=postgresql://buildly:<пароль владельца>@127.0.0.1:5432/buildly`. В `apps/api/.env` указать `DATABASE_URL=postgresql://buildly_app:<пароль роли API>@127.0.0.1:5432/buildly` и `BUILDLY_AUTH_ORIGIN=https://<домен>`. Доступ к `.env.migrate` и корневому `.env` нужен администратору, служба API читает свой `.env`.
+4. Из корня запустить `docker compose up -d --wait postgres`. В `apps/api` выполнить `npm ci --omit=dev` и `npm run db:migrate` после настройки env. Compose при первом запуске пустого тома создаёт роль `buildly_app`. Миграция создаёт таблицы пользователей, одноразовых кодов и сессий и выдаёт роли API права на нужные операции.
+5. В Postbox подтвердить домен отправителя. Указать в серверном env значения `BUILDLY_SMTP_FROM`, `BUILDLY_SMTP_USER` и `BUILDLY_SMTP_PASSWORD`. Для Yandex Cloud Postbox это адрес на подтверждённом домене, идентификатор API-ключа и его секретная часть. Используется STARTTLS на 587 или TLS на 465. [Отправка из Postbox](https://yandex.cloud/ru/docs/postbox/operations/send-email)
+6. Проверить `npm run start:auth` в `apps/api`. Для постоянного запуска использовать образец `deploy/buildly-auth.service`. Настроить A-запись домена на IPv4 и установить `deploy/Caddyfile.example` с реальным доменом. Caddy публикует только `/api/auth/*` и web-артефакт. [HTTPS в Caddy](https://caddyserver.com/docs/quick-starts/https)
+7. Проверить HTTPS и запрос `GET /api/auth/me`. До приглашения пользователей проверить получение письма и полный вход. Настроить отдельную резервную копию PostgreSQL и тест восстановления.
+
+## API первого этапа
+
+| Запрос | Результат |
+|---|---|
+| `POST /api/auth/request-code` с `{ "email": "student@example.test" }` | Отправка письма, в ответе только `challengeId` |
+| `POST /api/auth/verify-code` с `{ "challengeId": "...", "code": "..." }` | Профиль и защищённая cookie |
+| `GET /api/auth/me` | Текущий пользователь или `null` |
+| `POST /api/auth/logout` | Отзыв сессии и удаление cookie |
+
+POST-запросы отправляются с того же origin. На локальном HTTP режим включается явно через `BUILDLY_AUTH_ALLOW_HTTP_LOCAL=1` и допускает только loopback origin. Веб-форма и синхронизация прогресса относятся к следующему шагу.
