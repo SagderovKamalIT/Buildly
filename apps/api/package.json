@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start:auth": "node --env-file=.env auth-server.ts",
+    "check:smtp": "node --env-file=.env auth/check-smtp.ts",
     "db:migrate": "node --env-file=.env.migrate db/migrate.ts",
     "typecheck": "tsc --noEmit"
   },

@@ -1,16 +1,11 @@
 import { createServer } from "node:http";
-import nodemailer from "nodemailer";
+import { requireEnv } from "./auth/env.ts";
+import { createAuthMailer } from "./auth/mail.ts";
 import pg from "pg";
 
 import { createAuthHandler } from "./auth/http.ts";
 import { AuthStore } from "./auth/store.ts";
 import { createYandexOAuth } from "./auth/yandex.ts";
-
-function requireEnv(name: string) {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} is required`);
-  return value;
-}
 
 const origin = new URL(requireEnv("BUILDLY_AUTH_ORIGIN"));
 if (origin.protocol !== "https:" &&
@@ -21,24 +16,11 @@ if (origin.protocol !== "https:" &&
 
 const secret = requireEnv("BUILDLY_AUTH_OTP_SECRET");
 if (!/^[\da-f]{64}$/iu.test(secret)) throw new Error("BUILDLY_AUTH_OTP_SECRET must be 32 random bytes in hex");
-const smtpPort = Number(process.env.BUILDLY_SMTP_PORT ?? 587);
-if (![465, 587].includes(smtpPort)) throw new Error("BUILDLY_SMTP_PORT must be 465 or 587");
+const { from, transport: mail } = createAuthMailer();
 
 const pool = new pg.Pool({ connectionString: requireEnv("DATABASE_URL"), max: 5, connectionTimeoutMillis: 5000 });
 pool.on("error", () => console.error("Buildly auth database connection lost"));
 await pool.query("SELECT 1 FROM auth_users LIMIT 1");
-
-const from = requireEnv("BUILDLY_SMTP_FROM");
-const mail = nodemailer.createTransport({
-  host: requireEnv("BUILDLY_SMTP_HOST"),
-  port: smtpPort,
-  secure: smtpPort === 465,
-  requireTLS: true,
-  connectionTimeout: 5000,
-  greetingTimeout: 5000,
-  socketTimeout: 10000,
-  auth: { user: requireEnv("BUILDLY_SMTP_USER"), pass: requireEnv("BUILDLY_SMTP_PASSWORD") },
-});
 
 const store = new AuthStore(pool, secret);
 const clientId = process.env.BUILDLY_YANDEX_CLIENT_ID?.trim();
