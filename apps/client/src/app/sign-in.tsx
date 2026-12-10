@@ -1,10 +1,11 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { authRequest, emailSignInAvailable } from "../auth/client";
 import type { Account } from "../auth/client";
-import { colors, sizes, spacing, typography } from "../theme/tokens";
+import { useProgress } from "../learning/progress";
+import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../ui/screen";
 
 type SessionStatus = { user: Account | null; yandexEnabled?: boolean; yandexLinked?: boolean };
@@ -25,6 +26,7 @@ export default function SignIn() {
   const { from, yandex } = useLocalSearchParams<{ from?: string; yandex?: string }>();
   const router = useRouter();
   const starting = from === "start";
+  const { completed, ready: progressReady, error: progressError } = useProgress();
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -43,13 +45,20 @@ export default function SignIn() {
         if (!active) return;
         setYandexEnabled(Boolean(yandexEnabled));
         setYandexLinked(Boolean(yandexLinked));
-        if (user && starting) router.replace("/onboarding");
-        else if (user) setStep({ kind: "account", user });
+        if (user) setStep({ kind: "account", user });
       })
       .catch((failure: Error) => { if (active) setError(failure.message); })
       .finally(() => { if (active) setPending(false); });
     return () => { active = false; };
-  }, [router, starting]);
+  }, []);
+
+  const resuming = starting && step.kind === "account";
+  const hasCompletedLessons = completed.length > 0;
+  useEffect(() => {
+    if (resuming && (progressReady || progressError)) {
+      router.replace(hasCompletedLessons ? "/home" : "/onboarding");
+    }
+  }, [hasCompletedLessons, progressError, progressReady, resuming, router]);
 
   const canSubmit = !pending && (step.kind === "account" ||
     (step.kind === "code" ? code.length === 6 : email.trim().length > 0));
@@ -68,12 +77,8 @@ export default function SignIn() {
         case "code": {
           const { user } = await authRequest<{ user: Account }>("verify-code", { challengeId: step.challengeId, code });
           setCode("");
-          if (starting) {
-            router.replace("/onboarding");
-            break;
-          }
           setStep({ kind: "account", user });
-          if (yandexEnabled) {
+          if (yandexEnabled && !starting) {
             const status = await authRequest<SessionStatus>("me");
             setYandexLinked(Boolean(status.yandexLinked));
           }
@@ -113,20 +118,26 @@ export default function SignIn() {
   return (
     <Screen menu={!starting}>
       <View style={local.content}>
-        {starting && <Text style={local.brand}>Buildly</Text>}
-        <Text accessibilityRole="header" style={styles.title}>
-          {step.kind === "account" ? "Аккаунт" : "Вход по почте"}
-        </Text>
+        <View style={local.hero}>
+          <Text style={local.brand}>Buildly</Text>
+          <Image source={require("../../assets/home-mascot.png")} resizeMode="contain" style={local.mascot}
+            accessible accessibilityLabel="Персонаж Buildly за ноутбуком" />
+          <Text accessibilityRole="header" style={[styles.title, local.title]}>
+            {step.kind === "account" && !resuming ? "Аккаунт" : "Вход по почте"}
+          </Text>
+        </View>
         {!emailSignInAvailable ? (
           <Text style={styles.body}>Вход доступен в веб-версии Buildly с сервером.</Text>
+        ) : resuming ? (
+          <Text accessibilityLiveRegion="polite" style={local.status}>Открываем обучение…</Text>
         ) : (
-          <View style={styles.card}>
+          <View style={[styles.card, local.form]}>
             {step.kind === "account" ? (
               <Text style={styles.body}>{step.user.email}</Text>
             ) : step.kind === "code" ? (
               <>
                 <Text style={styles.body}>Введи шестизначный код из письма на {email.trim()}.</Text>
-                <TextInput key="code" style={styles.input} accessibilityLabel="Код из письма"
+                <TextInput key="code" style={[styles.input, local.input]} accessibilityLabel="Код из письма"
                   placeholder="Код из письма" autoComplete="one-time-code" inputMode="numeric"
                   editable={!pending} value={code}
                   onChangeText={value => setCode(value.replace(/\D/gu, "").slice(0, 6))}
@@ -134,14 +145,14 @@ export default function SignIn() {
               </>
             ) : (
               <>
-                <Text style={styles.body}>Отправим одноразовый код на твою почту.</Text>
-                <TextInput key="email" style={styles.input} accessibilityLabel="Электронная почта"
+                <Text style={styles.body}>Введи почту, чтобы получить код для входа.</Text>
+                <TextInput key="email" style={[styles.input, local.input]} accessibilityLabel="Электронная почта"
                   placeholder="Электронная почта" autoComplete="email" inputMode="email"
                   autoCapitalize="none" autoCorrect={false} maxLength={254} editable={!pending}
                   value={email} onChangeText={setEmail} onSubmitEditing={() => void submit()} />
               </>
             )}
-            {error || notice ? <Text accessibilityRole="alert" style={styles.body}>{error || notice}</Text> : null}
+            {error || notice ? <Text accessibilityRole="alert" style={[styles.muted, local.status]}>{error || notice}</Text> : null}
             {yandexEnabled && !starting && step.kind === "email" && (
               <Action label="Войти через Яндекс ID" disabled={pending} onPress={() => void startYandex()} />
             )}
@@ -160,12 +171,15 @@ export default function SignIn() {
             )}
           </View>
         )}
-        {step.kind === "account" && (from === "welcome" || yandex === "signed-in") ? (
-          <ActionLink href="/home" label="Продолжить обучение" />
-        ) : from === "welcome" || starting ? (
-          <ActionLink href="/welcome" label="К приветствию" />
-        ) : (
-          <ActionLink href="/profile" label="Вернуться в профиль" />
+        {!resuming && (
+          step.kind === "account" && (from === "welcome" || yandex === "signed-in") ? (
+            <ActionLink href="/home" label="Продолжить обучение" />
+          ) : (
+            <Link href={from === "welcome" || starting ? "/welcome" : "/profile"}
+              style={[styles.link, local.back]}>
+              {from === "welcome" || starting ? "К приветствию" : "Вернуться в профиль"}
+            </Link>
+          )
         )}
       </View>
     </Screen>
@@ -174,5 +188,15 @@ export default function SignIn() {
 
 const local = StyleSheet.create({
   content: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap },
+  hero: { alignItems: "center", gap: spacing.headerGap / 2 },
   brand: { ...typography.brand, color: colors.brand, textAlign: "center" },
+  mascot: { width: "100%", maxWidth: sizes.mobileFrameWidth * 0.72, aspectRatio: 402 / 210 },
+  title: { textAlign: "center" },
+  form: { backgroundColor: colors.surface, borderColor: colors.outline, gap: spacing.headerGap },
+  input: {
+    borderWidth: 1, borderColor: colors.outline, borderRadius: radii.button,
+    backgroundColor: colors.background, paddingHorizontal: spacing.headerGap,
+  },
+  status: { textAlign: "center", color: colors.text },
+  back: { color: colors.textMuted },
 });

@@ -1,7 +1,7 @@
-import { Link } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { emailSignInAvailable } from "../auth/client";
+import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
 import { ActionLink, Screen, styles } from "../ui/screen";
 
@@ -12,6 +12,7 @@ const features = [
 ] as const;
 
 export default function Welcome() {
+  const { completed } = useProgress();
   return (
     <Screen menu={false}>
       <View style={local.column}>
@@ -34,18 +35,11 @@ export default function Welcome() {
           <View>
             <ActionLink href={emailSignInAvailable
               ? { pathname: "/sign-in", params: { from: "start" } }
-              : "/onboarding"} label="Начать" />
+              : completed.length ? "/home" : "/onboarding"} label="Начать" />
             <View pointerEvents="none" style={local.arrowSlot}>
               <Image source={require("../../assets/arrow.png")} resizeMode="contain" style={local.arrow} />
             </View>
           </View>
-          {emailSignInAvailable && (
-            <Link href={{ pathname: "/sign-in", params: { from: "welcome" } }}
-              style={[styles.link, local.accountLink]}>
-              У меня уже есть аккаунт
-            </Link>
-          )}
-          <Link href="/home" style={[styles.muted, local.tagline]}>Продолжить обучение</Link>
         </View>
         <Text style={[styles.muted, local.tagline]}>Прогресс сохраняется на этом устройстве.</Text>
       </View>
@@ -65,10 +59,6 @@ const local = StyleSheet.create({
   featureTitle: { ...typography.featureTitle, color: colors.text },
   featureDetail: { ...typography.featureDescription, color: colors.textMuted },
   actions: { marginTop: spacing.headerGap, gap: spacing.headerGap / 2 },
-  accountLink: {
-    minHeight: sizes.buttonHeight, borderRadius: radii.button, borderWidth: 1,
-    borderColor: colors.outline, color: colors.text, backgroundColor: colors.surface,
-  },
   arrowSlot: { position: "absolute", right: spacing.headerGap, top: 9 },
   arrow: { width: 28, height: 28 },
 });
