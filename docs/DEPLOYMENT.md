@@ -72,6 +72,10 @@ scp @sshOpts $archive root@92.63.100.15:/root/
 
 ## Серверное хранение прогресса
 
+Для подготовленного релиза e17d611 на текущем FirstVDS передать из PowerShell архив `.expo/deploy/buildly-stage-e17d611.tar.gz` и сценарий `deploy/activate-firstvds-progress.sh` в `/root/`. Запустить на VPS `bash /root/activate-firstvds-progress.sh`. Сценарий сверяет SHA-256, создаёт приватные резервные копии PostgreSQL в `/srv/buildly/backups`, готовит базу прогресса, переключает API входа и HTTPS-корень. При сбое восстанавливает прежние конфигурации API и Nginx. HTTP webroot ACME и запущенный ИИ-помощник сохраняются. Маркер `BUILDLY_PROGRESS_HTTPS_READY` завершает серверную проверку. В браузере по-прежнему нужно пройти тест на двух сессиях.
+
+Для ручного развёртывания выполнить следующие шаги.
+
 1. В приватном `apps/api/.env.migrate` оставить `DATABASE_URL` администратора существующего PostgreSQL. Добавить случайный `BUILDLY_PROGRESS_DB_PASSWORD` длиной от 24 символов и `BUILDLY_PROGRESS_DATABASE_URL` администратора с именем БД `buildly_progress`. Команды выполняются из нового релиза в `apps/api` после установки его зависимостей.
 2. Выполнить `npm run db:provision:progress`, затем `npm run db:migrate:progress`. Первая команда создаёт отдельную БД и роль при отсутствии, повторный запуск сохраняет пароль существующей роли. Миграция выдаёт роли доступ к таблице завершений.
 3. В приватном `/etc/buildly/auth.env` указать `BUILDLY_PROGRESS_DATABASE_URL` для роли `buildly_progress_app`. Перенаправить `buildly-auth.service` на новый релиз, перезапустить службу и проверить `/api/auth/me`. Действующий маршрут Nginx для `/api/auth/*` обслуживает и прогресс. Публиковать новую клиентскую сборку после проверки API, не меняя HTTP webroot ACME.
