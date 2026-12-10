@@ -1,6 +1,7 @@
 import { Link } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 
+import { emailSignInAvailable } from "../auth/client";
 import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
 import { ActionLink, Screen, styles } from "../ui/screen";
 
@@ -36,6 +37,9 @@ export default function Welcome() {
           </View>
         </View>
         <Link href="/home" style={[styles.muted, local.tagline]}>Продолжить обучение</Link>
+        {emailSignInAvailable && (
+          <Link href="/sign-in" style={[styles.muted, local.tagline]}>Войти по почте</Link>
+        )}
         <Text style={[styles.muted, local.tagline]}>Прогресс сохраняется на этом устройстве.</Text>
       </View>
     </Screen>

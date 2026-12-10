@@ -6,7 +6,7 @@ const output = "dist/pages";
 const result = spawnSync(process.execPath, [
   require.resolve("expo/bin/cli"), "export", "--platform", "web", "--output-dir", output, "--max-workers", "1",
 ], {
-  env: { ...process.env, BUILDLY_PAGES: "1", EXPO_NO_DOTENV: "1" },
+  env: { ...process.env, BUILDLY_PAGES: "1", EXPO_NO_DOTENV: "1", EXPO_PUBLIC_BUILDLY_STATIC_DEMO: "1" },
   stdio: "inherit",
 });
 

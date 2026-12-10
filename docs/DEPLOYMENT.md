@@ -2,7 +2,7 @@
 
 ## Заказ
 
-AdminVPS в России, Москва, линейка «Стандартные 3,6 ГГц», тариф Promo. Конфигурация 1 vCPU, 2 ГБ RAM, 30 ГБ NVMe. Начать с оплаты за месяц. В панели проверить итоговую цену, наличие публичного IPv4 и условия резервных копий. Выбрать Ubuntu 24.04 LTS x64, если доступна, и вход по публичному SSH-ключу. Для Caddy, Node.js и Docker платная панель управления не нужна. [AdminVPS](https://adminvps.ru/vps/vps_russia.php)
+FirstVDS, Россия, готовый тариф «Старт SSD» на один месяц. Базовые параметры — 1 vCPU, 2 ГБ RAM, 40 ГБ SSD и один IPv4. С 1 декабря 2026 базовая цена составляет 729 ₽ в месяц. В корзине проверить наличие и итоговую стоимость. Выбрать Ubuntu 24.04 LTS x64, если доступна, и добавить публичный SSH-ключ. Caddy, Node.js и Docker не требуют платной панели. Для активации в день заказа подтвердить телефон, выбрать онлайн-оплату и до оплаты уточнить наличие тарифа и срок активации. [Тарифы FirstVDS](https://firstvds.ru/docs/tariffs.html) · [Цена](https://firstvds.ru/blog/izmenenie-cen-na-virtualnye-servery-i-uslugi-1-dekabrya-2026-i-1-yanvarya-2027-goda) · [Активация](https://firstvds.ru/technology/faq/start)
 
 ## Развёртывание после получения VPS
 
@@ -12,7 +12,7 @@ AdminVPS в России, Москва, линейка «Стандартные 
 4. Из корня запустить `docker compose up -d --wait postgres`. В `apps/api` выполнить `npm ci --omit=dev` и `npm run db:migrate` после настройки env. Compose при первом запуске пустого тома создаёт роль `buildly_app`. Миграция создаёт таблицы пользователей, одноразовых кодов и сессий и выдаёт роли API права на нужные операции.
 5. В Postbox подтвердить домен отправителя. Указать в серверном env значения `BUILDLY_SMTP_FROM`, `BUILDLY_SMTP_USER` и `BUILDLY_SMTP_PASSWORD`. Для Yandex Cloud Postbox это адрес на подтверждённом домене, идентификатор API-ключа и его секретная часть. Используется STARTTLS на 587 или TLS на 465. [Отправка из Postbox](https://yandex.cloud/ru/docs/postbox/operations/send-email)
 6. Проверить `npm run start:auth` в `apps/api`. Для постоянного запуска использовать образец `deploy/buildly-auth.service`. Настроить A-запись домена на IPv4 и установить `deploy/Caddyfile.example` с реальным доменом. Caddy публикует только `/api/auth/*` и web-артефакт. [HTTPS в Caddy](https://caddyserver.com/docs/quick-starts/https)
-7. Проверить HTTPS и запрос `GET /api/auth/me`. До приглашения пользователей проверить получение письма и полный вход. Настроить отдельную резервную копию PostgreSQL и тест восстановления.
+7. Проверить HTTPS и запрос `GET /api/auth/me`. До приглашения пользователей открыть `/sign-in`, запросить код, проверить получение письма, подтвердить код, обновить страницу и завершить сессию. Настроить отдельную резервную копию PostgreSQL и тест восстановления.
 
 ## API первого этапа
 
@@ -23,4 +23,4 @@ AdminVPS в России, Москва, линейка «Стандартные 
 | `GET /api/auth/me` | Текущий пользователь или `null` |
 | `POST /api/auth/logout` | Отзыв сессии и удаление cookie |
 
-POST-запросы отправляются с того же origin. На локальном HTTP режим включается явно через `BUILDLY_AUTH_ALLOW_HTTP_LOCAL=1` и допускает только loopback origin. Веб-форма и синхронизация прогресса относятся к следующему шагу.
+POST-запросы отправляются с того же origin. На локальном HTTP режим включается явно через `BUILDLY_AUTH_ALLOW_HTTP_LOCAL=1` и допускает только loopback origin. Для локальной проверки указать `BUILDLY_AUTH_ORIGIN=http://localhost:8081` и оставить API на порту 8788. Запустить `npm run start:auth` в `apps/api` и `npm run web -- --localhost` в `apps/client`, открыть `http://localhost:8081/sign-in`. Использовать одинаковый origin в браузере и настройке API. Синхронизация прогресса с аккаунтом ещё не реализована.

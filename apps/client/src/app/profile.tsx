@@ -1,11 +1,12 @@
 import { Link } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { emailSignInAvailable } from "../auth/client";
 import { lessons, lessonXp } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { ProfileIdentity } from "../profile/profile-identity";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Screen, styles } from "../ui/screen";
+import { ActionLink, Screen, styles } from "../ui/screen";
 
 function ProgressBar({ value }: { value: number }) {
   return (
@@ -26,6 +27,7 @@ export default function Profile() {
         <Text accessibilityRole="header" style={styles.title}>Профиль</Text>
         <Text style={local.caption}>Твой прогресс в JavaScript</Text>
         <ProfileIdentity />
+        {emailSignInAvailable && <ActionLink href="/sign-in" label="Аккаунт" />}
         <View style={[styles.card, local.level]}>
           <View style={local.badge}><Text style={local.badgeValue}>1</Text></View>
           <View style={local.fillSpace}>
