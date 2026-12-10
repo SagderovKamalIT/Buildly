@@ -15,7 +15,24 @@ systemctl is-active --quiet buildly-auth
 systemctl is-active --quiet nginx
 curl -fsS --max-time 5 http://127.0.0.1:8788/api/auth/me >/dev/null
 
-runuser -u buildly -- /usr/local/bin/node --env-file="$env_file" --input-type=module <<'JS'
+candidate="$env_file"
+if [[ ${1:-} == --replace-key ]]; then
+  IFS= read -r -s -p 'New ZvenoAI API key: ' key </dev/tty
+  printf '\n'
+  if [[ ! $key =~ ^sk-[A-Za-z0-9_-]+$ ]]; then
+    echo "Unexpected API key format." >&2
+    exit 1
+  fi
+  candidate=$(mktemp /etc/buildly/.assistant-key.XXXXXX)
+  trap 'rm -f -- "$candidate"' EXIT
+  sed '/^[[:space:]]*ZVENOAI_API_KEY[[:space:]]*=/d' "$env_file" > "$candidate"
+  printf 'ZVENOAI_API_KEY=%s\n' "$key" >> "$candidate"
+  unset key
+  chown --reference="$env_file" "$candidate"
+  chmod 0640 "$candidate"
+fi
+
+runuser -u buildly -- /usr/local/bin/node --env-file="$candidate" --input-type=module <<'JS'
 const { BUILDLY_ASSISTANT_PROVIDER, BUILDLY_ASSISTANT_REQUIRE_SESSION, BUILDLY_WEB_ORIGIN, BUILDLY_API_PORT, ZVENOAI_API_KEY } = process.env;
 if (BUILDLY_ASSISTANT_PROVIDER !== "zveno" || !ZVENOAI_API_KEY ||
     BUILDLY_ASSISTANT_REQUIRE_SESSION !== "1" || BUILDLY_WEB_ORIGIN !== "https://buildly-online.ru" ||
@@ -44,6 +61,12 @@ try {
   process.exitCode = 1;
 }
 JS
+
+if [[ $candidate != "$env_file" ]]; then
+  mv -fT -- "$candidate" "$env_file"
+  trap - EXIT
+  echo ZVENO_KEY_UPDATED
+fi
 
 workspace=$(mktemp -d /srv/buildly/.assistant-rollout.XXXXXX)
 nginx_changed=0
@@ -126,6 +149,9 @@ fi
 systemd-analyze verify "$unit"
 systemctl daemon-reload
 systemctl enable --now buildly-assistant.service
+if [[ $candidate != "$env_file" ]] && (( ! unit_created )); then
+  systemctl restart buildly-assistant.service
+fi
 
 status() {
   curl -sS --max-time 8 -o /dev/null -w '%{http_code}' "$@"
