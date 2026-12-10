@@ -32,7 +32,9 @@ export default function Welcome() {
         ))}
         <View style={local.actions}>
           <View>
-            <ActionLink href="/onboarding" label="Начать" />
+            <ActionLink href={emailSignInAvailable
+              ? { pathname: "/sign-in", params: { from: "start" } }
+              : "/onboarding"} label="Начать" />
             <View pointerEvents="none" style={local.arrowSlot}>
               <Image source={require("../../assets/arrow.png")} resizeMode="contain" style={local.arrow} />
             </View>

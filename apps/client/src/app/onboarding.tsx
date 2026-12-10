@@ -7,7 +7,7 @@ import { colors, radii, spacing } from "../theme/tokens";
 import { ActionLink, Screen, styles } from "../ui/screen";
 
 const languages = [
-  { title: "JavaScript", image: require("../../assets/javascript.png"), available: true },
+  { title: "JavaScript", image: require("../../assets/javascript.png") },
   { title: "Python", image: require("../../assets/python.png") },
   { title: "TypeScript", image: require("../../assets/typescript.png") },
   { title: "Java", image: require("../../assets/java.png") },
@@ -16,12 +16,12 @@ const languages = [
 ];
 
 const levels = [
-  { title: "Новичок", image: require("../../assets/level-beginner.svg"), detail: "Пишу код впервые или почти впервые", available: true },
+  { title: "Новичок", image: require("../../assets/level-beginner.svg"), detail: "Пишу код впервые или почти впервые" },
   { title: "Средний", image: require("../../assets/level-intermediate.svg"), detail: "Знаю основы, хочу практиковаться" },
   { title: "Продвинутый", image: require("../../assets/level-advanced.svg"), detail: "Уверенно пишу код, хочу расти дальше" },
 ];
 
-type Option = { title: string; image: number; available?: boolean; detail?: string };
+type Option = { title: string; image: number; detail?: string };
 
 function Options({ options, selected, onSelect }: {
   options: readonly Option[];
@@ -32,10 +32,10 @@ function Options({ options, selected, onSelect }: {
     <View style={local.grid}>
       {options.map(option => (
         <Pressable key={option.title} accessibilityRole="radio"
-          accessibilityLabel={option.available ? option.title : `${option.title}, скоро`}
-          accessibilityState={{ checked: selected === option.title, disabled: !option.available }}
-          disabled={!option.available} onPress={() => onSelect(option.title)}
-          style={[local.tile, selected === option.title && local.selected, !option.available && local.unavailable]}>
+          accessibilityLabel={option.title}
+          aria-checked={selected === option.title}
+          onPress={() => onSelect(option.title)}
+          style={[local.tile, selected === option.title && local.selected]}>
           <Image source={option.image} contentFit="contain" style={local.icon} />
           <Text style={local.option}>{option.title}</Text>
           {option.detail && <Text style={local.detail}>{option.detail}</Text>}
@@ -48,6 +48,7 @@ function Options({ options, selected, onSelect }: {
 export default function Onboarding() {
   const [language, setLanguage] = useState("JavaScript");
   const [level, setLevel] = useState("Новичок");
+  const courseAvailable = language === "JavaScript" && level === "Новичок";
 
   return (
     <Screen menu={false}>
@@ -70,7 +71,7 @@ export default function Onboarding() {
           <Options options={languages} selected={language} onSelect={setLanguage} />
           <View style={local.row}>
             <Image source={require("../../assets/onboarding-sparkles.png")} contentFit="contain" style={local.sparkle} />
-            <Text style={local.detail}>Сейчас доступен курс JavaScript.</Text>
+            <Text style={local.detail}>Сейчас доступен JavaScript для новичков.</Text>
           </View>
         </View>
         <View style={local.section}>
@@ -83,11 +84,15 @@ export default function Onboarding() {
         <View style={[styles.card, local.notice]}>
           <Image source={require("../../assets/star.png")} contentFit="contain" style={local.icon} />
           <View style={local.note}>
-            <Text style={local.heading}>Не переживай!</Text>
-            <Text style={local.detail}>Начни с основ и двигайся в своём темпе.</Text>
+            <Text aria-live="polite" style={local.heading}>
+              {courseAvailable ? "Не переживай!" : `Выбрано: ${language} · ${level}`}
+            </Text>
+            <Text style={local.detail}>
+              {courseAvailable ? "Начни с основ и двигайся в своём темпе." : "Этот вариант пока недоступен. Можно пройти курс JavaScript для новичков."}
+            </Text>
           </View>
         </View>
-        <ActionLink href="/home" label="Продолжить" />
+        <ActionLink href="/home" label={courseAvailable ? "Продолжить" : "Начать с JavaScript для новичков"} />
       </View>
     </Screen>
   );
@@ -107,7 +112,7 @@ const local = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   tile: { width: "31%", minHeight: 91, padding: 8, gap: 6, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.outline, borderRadius: radii.button },
   selected: { borderColor: colors.accent, backgroundColor: colors.surface },
-  unavailable: { opacity: 0.62 },
+
   icon: { width: 38, height: 40 },
   sectionIcon: { width: 20, height: 20 },
   sparkle: { width: 12, height: 12 },
