@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { checkCodeExercise, maxCodeLength } from "../src/learning/code-exercises.ts";
+import { lessons } from "../src/learning/lessons.ts";
+import { checkCodeExercise, getCodeExercise, maxCodeLength } from "../src/learning/code-exercises.ts";
+
+test("every lesson has a coding exercise", () => {
+  for (const lesson of lessons) assert.ok(getCodeExercise(lesson.id), lesson.id);
+});
 
 test("accepts a single let declaration with either quote style", () => {
   assert.ok(checkCodeExercise("variables", 'let name = "Buildly";'));
@@ -15,6 +20,22 @@ test("rejects malformed or additional statements", () => {
     'let name = "buildly"', "let name = 'Buildly\"", 'let name = "Buildly"; name = "Other";',
     'let name = "Buildly" + ""', " ".repeat(maxCodeLength + 1),
   ]) assert.equal(checkCodeExercise("variables", invalid), false, invalid);
+});
+
+test("checks types, operators, conditions, logical expressions, ternaries and functions", () => {
+  const cases = [
+    ["types", "console.log(typeof (score));", "console.log(score);"],
+    ["operators", "console.log(total % 5);", "console.log(total / 5);"],
+    ["logical-operators", "console.log(hasAccess && !isPaused);", "console.log(hasAccess || !isPaused);"],
+    ["conditions", 'if (xp > 10) { console.log("Бонус"); }', 'if (xp >= 10) { console.log("Бонус"); }'],
+    ["ternary-operator", 'const result = score >= 8 ? "Пройдено" : "Попробуй ещё";', 'const result = score >= 8 ? "Попробуй ещё" : "Пройдено";'],
+    ["functions", "function double(value) { return value * 2; }", "function double(value) { return\nvalue * 2; }"],
+  ];
+  for (const [lesson, correct, wrong] of cases) {
+    assert.equal(checkCodeExercise(lesson, correct), true, lesson);
+    assert.equal(checkCodeExercise(lesson, wrong), false, lesson);
+    assert.equal(checkCodeExercise(lesson, correct + "console.log(0);"), false, lesson);
+  }
 });
 
 test("strings require a slice of the first four characters", () => {
