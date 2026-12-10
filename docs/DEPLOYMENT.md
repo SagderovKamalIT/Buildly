@@ -25,6 +25,14 @@ scp @sshOpts $archive root@92.63.100.15:/root/
 
 Публичный вход по почте включать после настройки постоянного HTTPS-адреса и подтверждения домена отправителя в Postbox. Для предварительного просмотра можно использовать SSH-туннель к веб-серверу на loopback.
 
+## DNS Buildly и запуск PostgreSQL на FirstVDS
+
+В панели Atnames для `buildly-online.ru` выбрать «Сайт на хостинге», ввести IPv4 `92.63.100.15` и сохранить. Для исходного запуска использовать корневой домен. Если включить `www`, добавить его в Caddy как редирект на основной адрес. DNS-серверы регистратора можно оставить. Проверить A-запись через `Resolve-DnsName buildly-online.ru -Type A`. Caddy получит сертификат, когда домен разрешается на VPS и снаружи доступны 80/443. [Автоматический HTTPS в Caddy](https://caddyserver.com/docs/automatic-https)
+
+Для релиза `/srv/buildly/releases/c933a2d` передать сценарий `deploy/prepare-firstvds-db.sh` через SSH из Windows Terminal. Он устанавливает Docker и Compose из репозитория Ubuntu при отсутствии Docker, повторно использует `/srv/buildly/.env` и запускает PostgreSQL под проектом Compose `buildly`. Пароли создаются на VPS и не выводятся. Перед созданием новых паролей сценарий проверяет, не существует ли том базы. Результат `BUILDLY_POSTGRES_READY` означает, что контейнер принимает подключения. Node.js и Caddy выводятся отдельно. Миграция и запуск API идут после этой проверки. [Пакеты Docker для Ubuntu 24.04](https://packages.ubuntu.com/search?keywords=docker&suite=noble)
+
+Для первой публикации брать `deploy/Caddyfile.example` из релиза, заменить `buildly.example` на `buildly-online.ru` и указать корень `/srv/buildly/releases/c933a2d/apps/client/dist`. Проверить конфигурацию через `caddy validate`, затем запустить или перезагрузить службу. Для API указывать `BUILDLY_AUTH_ORIGIN=https://buildly-online.ru`. Для Яндекс ID Redirect URI — `https://buildly-online.ru/api/auth/yandex/callback`. Почтовый домен подтвердить отдельно в Postbox.
+
 ## Развёртывание после получения VPS
 
 1. Создать пользователя `buildly` для сервиса. Установить Node.js 24 LTS, Docker с Compose и Caddy. Открыть SSH и порты 80/443. PostgreSQL и Node.js остаются на loopback.
