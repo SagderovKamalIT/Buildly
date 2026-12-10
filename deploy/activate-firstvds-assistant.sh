@@ -47,14 +47,24 @@ try {
     body: JSON.stringify({
       model: "openrouter/free",
       messages: [{ role: "user", content: "Explain JavaScript let in one sentence in Russian." }],
-      max_tokens: 300,
+      max_tokens: 800,
+      stream: false,
+      reasoning: { enabled: false },
     }),
     redirect: "error",
     signal: AbortSignal.timeout(25000),
   });
-  const result = response.ok ? await response.json() : null;
-  const answer = result?.choices?.[0]?.message?.content;
-  if (typeof answer !== "string" || !answer.trim()) throw new Error("HTTP_" + response.status);
+  if (!response.ok) throw new Error("HTTP_" + response.status);
+  const result = await response.json();
+  const choice = result?.choices?.[0];
+  const answer = choice?.message?.content;
+  if (result?.error || typeof answer !== "string" || !answer.trim()) {
+    const finish = ["stop", "length", "content_filter", "tool_calls", "error"].includes(choice?.finish_reason)
+      ? choice.finish_reason : "unknown";
+    const cause = result?.error ? "RESPONSE_ERROR" : "EMPTY_CONTENT";
+    console.error(`ZVENO_FREE_FAILED HTTP_${response.status} ${cause} finish=${finish}`);
+    process.exit(1);
+  }
   console.log("ZVENO_FREE_OK");
 } catch (error) {
   console.error("ZVENO_FREE_FAILED " + (error.cause?.code || error.message));
