@@ -8,6 +8,21 @@ FirstVDS, Россия, готовый тариф «Старт SSD» на оди
 
 Для переноса сборки и исходников достаточно SSH. Если рабочая ветка ещё не отправлена на GitHub, использовать Git-архив нужного коммита и отдельный архив `apps/client/dist`. Загружать их по SCP во временный каталог пользователя. На VPS можно развернуть PostgreSQL, выполнить миграцию и проверить БД на loopback. Учебный прогресс в браузере хранится локально и в эти архивы не входит.
 
+### Перенос из Windows при нестабильном SSH
+
+Подготовить обычный web-экспорт и Git-архив одного коммита, объединить их в `buildly-stage-<rev>.tar.gz` и записать SHA-256. В архив входят исходники и сборка, а секреты остаются в приватном окружении. Из Windows Terminal проверить SSH с теми же параметрами в двух сетевых режимах. Хранить проверенный отпечаток в `D:\Development\Buildly-cache\ssh\known_hosts`.
+
+```powershell
+$sshDir = 'D:\Development\Buildly-cache\ssh'
+$sshOpts = @('-o','StrictHostKeyChecking=yes','-o','IdentitiesOnly=yes',
+             '-o',"UserKnownHostsFile=$sshDir\known_hosts",'-i',"$sshDir\buildly_firstvds")
+ssh @sshOpts root@92.63.100.15 hostname
+$archive = 'D:\Development\Buildly\.expo\deploy\buildly-stage-<rev>.tar.gz'
+scp @sshOpts $archive root@92.63.100.15:/root/
+```
+
+Сверить `sha256sum /root/buildly-stage-<rev>.tar.gz` с локальным `Get-FileHash` перед распаковкой. Загрузка архива — отдельный шаг до запуска служб.
+
 Публичный вход по почте включать после настройки постоянного HTTPS-адреса и подтверждения домена отправителя в Postbox. Для предварительного просмотра можно использовать SSH-туннель к веб-серверу на loopback.
 
 ## Развёртывание после получения VPS
