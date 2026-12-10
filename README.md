@@ -72,6 +72,22 @@ GitHub Pages размещает статический клиент. Для по
 
 Для VPS выбран FirstVDS «Старт SSD». В [инструкции развёртывания](docs/DEPLOYMENT.md) описаны заказ, PostgreSQL, миграция, Postbox и HTTPS. После настройки `.env` запусти `npm run check:smtp` из `apps/api`, чтобы проверить SMTP до запроса кода. В веб-версии с API кнопка «Начать» ведёт на экран входа по почте. После подтверждения кода или при уже активной сессии открывается главная, если на устройстве есть пройденные уроки. Для нового пользователя открывается выбор курса. «Аккаунт» доступен из профиля. В статическом демо GitHub Pages и нативном клиенте «Начать» выбирает маршрут по локальному прогрессу без запроса кода. После настройки OAuth доступно подключение Яндекс ID к подтверждённому по почте аккаунту. Требования к Redirect URI и запуску описаны в DEPLOYMENT.md. Учебный прогресс хранится на устройстве.
 
+### Локальный вход на порту 8082
+
+На рабочем компьютере PostgreSQL 17.12 распакован на диске D: и слушает только `127.0.0.1:55432`. База `buildly` и роль `buildly_app` уже созданы. Для повторного запуска после перезагрузки в PowerShell:
+
+```powershell
+Set-Location 'D:\Development\Buildly'
+. .\scripts\dev-env.ps1
+$pg = 'D:\Development\Buildly-cache\postgres'
+& "$pg\embedded-17.12\package\native\bin\pg_ctl.exe" start -D "$pg\buildly-local" -l "$pg\buildly-local.log" -w
+npm --prefix apps/api run start:auth
+```
+
+API на 8788 доступен через Expo `http://localhost:8082/api/auth/me`. В приватном `apps/api/.env` настроен этот origin. Пока нет настроек почты, `BUILDLY_SMTP_DISABLED_LOCAL=1` позволяет проверить БД и API. Запросить код в этом режиме нельзя.
+
+Для настоящего письма заполни `BUILDLY_SMTP_FROM`, `BUILDLY_SMTP_USER` и `BUILDLY_SMTP_PASSWORD` по [инструкции Postbox](docs/DEPLOYMENT.md), выставь `BUILDLY_SMTP_DISABLED_LOCAL=0`, выполни `npm --prefix apps/api run check:smtp` и перезапусти API. Запроси код с приветственного экрана и проверь почтовый ящик.
+
 ## ИИ-ассистент
 
 Помощник использует **DeepSeek V4.1 Flash через Yandex AI Studio**. Создай сервисный аккаунт с ролью `ai.languageModels.user` и API-ключ с областью `yc.ai.foundationModels.execute`. [Инструкция Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/create-prompt).

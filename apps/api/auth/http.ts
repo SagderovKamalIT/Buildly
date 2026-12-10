@@ -7,7 +7,7 @@ import type { YandexOAuth } from "./yandex.ts";
 type AuthOptions = {
   origin: string;
   store: Pick<AuthStore, "issue" | "invalidate" | "verify" | "userFor" | "revoke">;
-  sendCode: (email: string, code: string) => Promise<void>;
+  sendCode?: (email: string, code: string) => Promise<void>;
   yandex?: { oauth: YandexOAuth; store: Pick<AuthStore, "hasYandex" | "linkYandex" | "signInWithYandex"> };
 };
 
@@ -98,7 +98,8 @@ export function createAuthHandler({ origin, store, sendCode, yandex }: AuthOptio
 
       if (path === "/api/auth/me" && request.method === "GET") {
         const user = session ? await store.userFor(session) : null;
-        return send(response, 200, yandex ? { user, yandexEnabled: true, yandexLinked: user ? await yandex.store.hasYandex(user.id) : false } : { user });
+        const capabilities = yandex ? { yandexEnabled: true, yandexLinked: user ? await yandex.store.hasYandex(user.id) : false } : {};
+        return send(response, 200, { user, ...capabilities, ...(!sendCode && { emailEnabled: false }) });
       }
 
       if (path !== "/api/auth/request-code" && path !== "/api/auth/verify-code" && path !== "/api/auth/logout") {
@@ -119,6 +120,7 @@ export function createAuthHandler({ origin, store, sendCode, yandex }: AuthOptio
       if (!body) return send(response, 400, { error: "Некорректный запрос." });
 
       if (path === "/api/auth/request-code") {
+        if (!sendCode) return send(response, 503, { error: "Отправка кодов по почте ещё не настроена." });
         const email = normalizeEmail("email" in body ? body.email : undefined);
         if (!email) return send(response, 400, { error: "Проверь адрес почты." });
         const code = createCode();

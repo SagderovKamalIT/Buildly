@@ -20,6 +20,8 @@ FirstVDS, Россия, готовый тариф «Старт SSD» на оди
 6. Проверить `npm run start:auth` в `apps/api`. Для постоянного запуска использовать образец `deploy/buildly-auth.service`. Настроить A-запись домена на IPv4 и установить `deploy/Caddyfile.example` с реальным доменом. Caddy публикует только `/api/auth/*` и web-артефакт. [HTTPS в Caddy](https://caddyserver.com/docs/quick-starts/https)
 7. Проверить HTTPS и запрос `GET /api/auth/me`. До приглашения пользователей открыть `/sign-in`, запросить код, проверить получение письма, подтвердить код, обновить страницу и завершить сессию. Настроить отдельную резервную копию PostgreSQL и тест восстановления.
 
+Локальный флаг `BUILDLY_SMTP_DISABLED_LOCAL=1` допускается только при явно разрешённом HTTP на loopback. У production-конфигурации с HTTPS этот флаг должен быть выключен. Для локальной проверки без SMTP см. README.
+
 ## Яндекс ID для веб-версии
 
 1. Создать [приложение для авторизации Яндекс ID](https://oauth.yandex.ru/client/new/id/) с названием Buildly и платформой «Веб-сервисы». Указать ссылку на сайт Buildly и Redirect URI `https://<домен>/api/auth/yandex/callback`. Схема, домен и путь должны совпадать с `BUILDLY_AUTH_ORIGIN` и указанным маршрутом. Для отдельного локального OAuth-приложения можно зарегистрировать `http://localhost:8081/api/auth/yandex/callback` и явно разрешить локальный HTTP.

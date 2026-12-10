@@ -8,7 +8,7 @@ import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../ui/screen";
 
-type SessionStatus = { user: Account | null; yandexEnabled?: boolean; yandexLinked?: boolean };
+type SessionStatus = { user: Account | null; emailEnabled?: boolean; yandexEnabled?: boolean; yandexLinked?: boolean };
 
 const yandexMessages: Readonly<Record<string, string>> = {
   linked: "Яндекс ID подключён к твоему аккаунту.",
@@ -32,6 +32,7 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [pending, setPending] = useState(emailSignInAvailable);
   const [error, setError] = useState("");
+  const [emailEnabled, setEmailEnabled] = useState(true);
   const [yandexEnabled, setYandexEnabled] = useState(false);
   const [yandexLinked, setYandexLinked] = useState(false);
   const notice = yandex && Object.hasOwn(yandexMessages, yandex) && (yandex !== "linked" || yandexLinked)
@@ -41,8 +42,9 @@ export default function SignIn() {
     if (!emailSignInAvailable) return;
     let active = true;
     void authRequest<SessionStatus>("me")
-      .then(({ user, yandexEnabled, yandexLinked }) => {
+      .then(({ user, emailEnabled, yandexEnabled, yandexLinked }) => {
         if (!active) return;
+        setEmailEnabled(emailEnabled !== false);
         setYandexEnabled(Boolean(yandexEnabled));
         setYandexLinked(Boolean(yandexLinked));
         if (user) setStep({ kind: "account", user });
@@ -61,7 +63,7 @@ export default function SignIn() {
   }, [hasCompletedLessons, progressError, progressReady, resuming, router]);
 
   const canSubmit = !pending && (step.kind === "account" ||
-    (step.kind === "code" ? code.length === 6 : email.trim().length > 0));
+    (step.kind === "code" ? code.length === 6 : emailEnabled && email.trim().length > 0));
 
   async function submit() {
     if (!canSubmit) return;
@@ -151,6 +153,9 @@ export default function SignIn() {
                   autoCapitalize="none" autoCorrect={false} maxLength={254} editable={!pending}
                   value={email} onChangeText={setEmail} onSubmitEditing={() => void submit()} />
               </>
+            )}
+            {!emailEnabled && step.kind === "email" && (
+              <Text style={[styles.muted, local.status]}>Отправка кодов по почте ещё не настроена.</Text>
             )}
             {error || notice ? <Text accessibilityRole="alert" style={[styles.muted, local.status]}>{error || notice}</Text> : null}
             {yandexEnabled && !starting && step.kind === "email" && (

@@ -8,15 +8,17 @@ import { AuthStore } from "./auth/store.ts";
 import { createYandexOAuth } from "./auth/yandex.ts";
 
 const origin = new URL(requireEnv("BUILDLY_AUTH_ORIGIN"));
-if (origin.protocol !== "https:" &&
-    !(origin.protocol === "http:" && process.env.BUILDLY_AUTH_ALLOW_HTTP_LOCAL === "1" &&
-      ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname))) {
+const localHttp = origin.protocol === "http:" && process.env.BUILDLY_AUTH_ALLOW_HTTP_LOCAL === "1" &&
+  ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname);
+if (origin.protocol !== "https:" && !localHttp) {
   throw new Error("BUILDLY_AUTH_ORIGIN must use HTTPS except in explicit loopback development");
 }
 
 const secret = requireEnv("BUILDLY_AUTH_OTP_SECRET");
 if (!/^[\da-f]{64}$/iu.test(secret)) throw new Error("BUILDLY_AUTH_OTP_SECRET must be 32 random bytes in hex");
-const { from, transport: mail } = createAuthMailer();
+const skipSmtp = process.env.BUILDLY_SMTP_DISABLED_LOCAL === "1";
+if (skipSmtp && !localHttp) throw new Error("BUILDLY_SMTP_DISABLED_LOCAL requires local HTTP authentication");
+const mail = skipSmtp ? undefined : createAuthMailer();
 
 const pool = new pg.Pool({ connectionString: requireEnv("DATABASE_URL"), max: 5, connectionTimeoutMillis: 5000 });
 pool.on("error", () => console.error("Buildly auth database connection lost"));
@@ -35,14 +37,14 @@ const handler = createAuthHandler({
   origin: origin.origin,
   store,
   yandex,
-  async sendCode(email, code) {
-    await mail.sendMail({
-      from,
+  sendCode: mail && (async (email, code) => {
+    await mail.transport.sendMail({
+      from: mail.from,
       to: email,
       subject: "Код входа в Buildly",
       text: `Твой код входа в Buildly: ${code}. Он действует 10 минут.`,
     });
-  },
+  }),
 });
 
 const port = Number(process.env.BUILDLY_AUTH_PORT ?? 8788);

@@ -71,3 +71,31 @@ test("email login keeps credentials server-side and protects the cookie flow", a
     await new Promise<void>(resolve => server.close(() => resolve()));
   }
 });
+
+test("auth without a configured local mailer rejects code requests before creating a challenge", async t => {
+  const origin = "http://localhost:8082";
+  const server = createServer(createAuthHandler({
+    origin,
+    store: {
+      issue: async () => assert.fail("must not create a challenge without SMTP"),
+      invalidate: async () => {},
+      verify: async () => null,
+      userFor: async () => null,
+      revoke: async () => {},
+    },
+  }));
+  server.listen(0, "127.0.0.1");
+  t.after(() => new Promise<void>(resolve => server.close(() => resolve())));
+  await once(server, "listening");
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const base = `http://127.0.0.1:${address.port}/api/auth`;
+  assert.deepEqual(await (await fetch(base + "/me")).json(), { user: null, emailEnabled: false });
+  const result = await fetch(base + "/request-code", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "student@example.test" }),
+  });
+  assert.equal(result.status, 503);
+  assert.deepEqual(await result.json(), { error: "Отправка кодов по почте ещё не настроена." });
+});
