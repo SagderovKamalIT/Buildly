@@ -1,6 +1,6 @@
 # Buildly 0.1.0 — комплект исходников программы для ЭВМ
 
-Buildly — веб-программа для практического изучения JavaScript короткими уроками. Версия 0.1.0 указана в `apps/client/package.json`, `apps/client/app.json` и `apps/api/package.json`. Исходные тексты зафиксированы в Git-коммите `4dce74c2316b51debb0a05a46b5854e3424ccdfe`.
+Buildly — веб-программа для освоения цифровых навыков через короткие практические уроки. В версии 0.1.0 доступен один курс по основам программирования на JavaScript. Номер версии указан в `apps/client/package.json`, `apps/client/app.json` и `apps/api/package.json`. Исходные тексты зафиксированы в Git-коммите `4dce74c2316b51debb0a05a46b5854e3424ccdfe`.
 
 ## Функциональность
 
