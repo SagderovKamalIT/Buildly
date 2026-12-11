@@ -6,7 +6,7 @@ import { getCodeExercise, maxCodeLength } from "../../learning/code-exercises";
 import { LessonMascot } from "../../learning/lesson-mascot";
 import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson-result";
 import { useLessonSound } from "../../learning/lesson-sound";
-import { getVariablePrerequisites, isLessonUnlocked, lessons, variableLessons } from "../../learning/lessons";
+import { getLessonModule, getLessonPrerequisites, isLessonUnlocked, lessons } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
 import { useProgress } from "../../learning/progress";
 import { colors, radii, sizes, spacing } from "../../theme/tokens";
@@ -48,7 +48,7 @@ function Exercise({ lesson }: { lesson: Lesson }) {
         ? await progress.submitCode(lesson, source)
         : await progress.submit(lesson, answer ?? -1);
       if (correct) {
-        const finishesModule = lesson === variableLessons.at(-1) && !progress.completed.includes(lesson.id);
+        const finishesModule = lesson === getLessonModule(lesson.id)?.steps.at(-1) && !progress.completed.includes(lesson.id);
         void audioReady.then(() => sound.play(finishesModule ? "module" : "correct"));
         setStage("success");
       } else {
@@ -202,8 +202,8 @@ export default function LessonRoute() {
   const lesson = lessons.find(item => item.id === id);
   if (!lesson) return <Screen><Text style={styles.title}>Урок не найден</Text><ActionLink href="/lessons" label="К урокам" /></Screen>;
   if (!isLessonUnlocked(lesson.id, completed)) {
-    const prerequisite = getVariablePrerequisites(lesson.id).find(item => !completed.includes(item));
-    const previous = variableLessons.find(item => item.id === prerequisite);
+    const prerequisite = getLessonPrerequisites(lesson.id).find(item => !completed.includes(item));
+    const previous = lessons.find(item => item.id === prerequisite);
     return (
       <Screen>
         <Text accessibilityRole="header" style={styles.title}>{lesson.title}</Text>

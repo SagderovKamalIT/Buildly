@@ -8,6 +8,31 @@ test("every lesson has a coding exercise", () => {
   for (const lesson of lessons) assert.ok(getCodeExercise(lesson.id), lesson.id);
 });
 
+test("each additional exercise accepts its intended code and rejects appended statements", () => {
+  const cases = {
+    "types-typeof": "console.log(typeof ready);",
+    "types-number": "const amount = Number(input);",
+    "operators-precedence": "console.log((2 + 5) * 4);",
+    "operators-equality": "console.log(score === 10);",
+    "strings-length": "console.log(name.length);",
+    "strings-includes": 'console.log(title.includes("JS"));',
+    "logic-or": "console.log(member || guest);",
+    "logic-grouping": "console.log((member || guest) && open);",
+    "conditions-else-if": 'else if (score >= 4) { console.log("B"); }',
+    "conditions-boundaries": 'if (points >= 10) { console.log("Пройдено"); }',
+    "ternary-numbers": "const discount = member ? 10 : 0;",
+    "ternary-expression": 'const label = score >= 8 ? "ОК" : "Ещё";',
+    "arrays-length": "console.log(names[names.length - 1]);",
+    "arrays-push": 'topics.push("JS");',
+    "functions-parameters": "console.log(add(4, 7));",
+    "functions-return-value": "const area = square(4);",
+  };
+  for (const [id, source] of Object.entries(cases)) {
+    assert.ok(checkCodeExercise(id, source), id);
+    assert.equal(checkCodeExercise(id, source + "\nconsole.log(0);"), false, id);
+  }
+});
+
 test("accepts a single let declaration with either quote style", () => {
   assert.ok(checkCodeExercise("variables", 'let name = "Buildly";'));
   assert.ok(checkCodeExercise("variables", "  let name = 'Buildly'\n"));

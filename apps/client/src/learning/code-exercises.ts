@@ -1,6 +1,8 @@
+import { additionalTopics } from "./additional-topics.ts";
+
 export const maxCodeLength = 500;
 
-type CodeExercise = {
+export type CodeExercise = {
   title: string;
   instruction: string;
   hint: string;
@@ -113,7 +115,8 @@ const exercises: Partial<Record<string, CodeExercise>> = {
 };
 
 export function getCodeExercise(lessonId: string) {
-  return Object.hasOwn(exercises, lessonId) ? exercises[lessonId] : undefined;
+  if (Object.hasOwn(exercises, lessonId)) return exercises[lessonId];
+  return Object.values(additionalTopics).flatMap(topic => topic.steps).find(step => step.id === lessonId)?.exercise;
 }
 
 export function checkCodeExercise(lessonId: string, source: string) {

@@ -64,6 +64,13 @@ test("progress uses the session account and records only correct, supported atte
     const unlocked = await post({ lessonId: assignment.id, answer: assignment.correct });
     assert.equal(unlocked.status, 200);
     assert.deepEqual((await unlocked.json()).progress.completed, [lesson.id, assignment.id]);
+    const arrayLessons = ["arrays", "arrays-length", "arrays-push"].map(id => lessons.find(lesson => lesson.id === id)!);
+    const postArray = (index: number) => post({ lessonId: arrayLessons[index].id, answer: arrayLessons[index].correct });
+    assert.equal((await postArray(1)).status, 409);
+    assert.equal((await postArray(0)).status, 200);
+    assert.equal((await postArray(2)).status, 409);
+    assert.equal((await postArray(1)).status, 200);
+    assert.equal((await postArray(2)).status, 200);
   } finally {
     server.close();
     await once(server, "close");

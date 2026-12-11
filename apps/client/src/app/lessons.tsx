@@ -2,7 +2,7 @@ import { Link } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { courseSections } from "../learning/course-path";
-import type { CourseSection } from "../learning/course-path";
+import type { CourseSection, CourseTopic } from "../learning/course-path";
 import { LessonMascot } from "../learning/lesson-mascot";
 import { findNextLesson, isLessonUnlocked, lessons } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
@@ -35,7 +35,7 @@ function TrailConnector({ from, to, complete }: { from: number; to: number; comp
 }
 
 function TrailNode({ node, state, offset, accent }: {
-  node: CourseSection["nodes"][number]; state: NodeState; offset: number; accent: string;
+  node: CourseTopic["nodes"][number]; state: NodeState; offset: number; accent: string;
 }) {
   const { lesson, glyph } = node;
   const status = { current: "Следующий урок", complete: "Пройдено", open: "Доступно", locked: "После предыдущих уроков" }[state];
@@ -79,7 +79,8 @@ function TrailSection({ section, index, completed, nextId, ready }: {
   section: CourseSection; index: number; completed: readonly string[]; nextId?: string; ready: boolean;
 }) {
   const accent = sectionColors[index % sectionColors.length];
-  const count = section.nodes.filter(({ lesson }) => completed.includes(lesson.id)).length;
+  const nodes = section.topics.flatMap(topic => topic.nodes);
+  const count = nodes.filter(({ lesson }) => completed.includes(lesson.id)).length;
   return (
     <View style={local.section}>
       <View style={[styles.card, local.sectionHeader]}>
@@ -88,25 +89,30 @@ function TrailSection({ section, index, completed, nextId, ready }: {
           <Text accessibilityRole="header" style={styles.subtitle}>{section.title}</Text>
           <Text style={styles.muted}>{section.description}</Text>
         </View>
-        <Text accessibilityLabel={ready ? "Пройдено " + count + " из " + section.nodes.length : undefined}
-          style={local.sectionCount}>{ready ? count + " / " + section.nodes.length : "—"}</Text>
+        <Text accessibilityLabel={ready ? "Пройдено " + count + " из " + nodes.length : undefined}
+          style={local.sectionCount}>{ready ? count + " / " + nodes.length : "—"}</Text>
       </View>
-      <View style={local.trail}>
-        <View pointerEvents="none" style={local.trackLayer}>
-          {section.nodes.slice(0, -1).map(({ lesson }, position) => (
-            <View key={lesson.id} style={local.trackSlot}>
-              <TrailConnector from={offsets[position]} to={offsets[position + 1]}
-                complete={completed.includes(lesson.id) && completed.includes(section.nodes[position + 1].lesson.id)} />
+      {section.topics.map(topic => (
+        <View key={topic.id}>
+          {section.topics.length > 1 && <Text accessibilityRole="header" style={local.topicTitle}>{topic.title}</Text>}
+          <View style={local.trail}>
+            <View pointerEvents="none" style={local.trackLayer}>
+              {topic.nodes.slice(0, -1).map(({ lesson }, position) => (
+                <View key={lesson.id} style={local.trackSlot}>
+                  <TrailConnector from={offsets[position % offsets.length]} to={offsets[(position + 1) % offsets.length]}
+                    complete={completed.includes(lesson.id) && completed.includes(topic.nodes[position + 1].lesson.id)} />
+                </View>
+              ))}
             </View>
-          ))}
+            {topic.nodes.map((node, position) => {
+              const id = node.lesson.id;
+              const state = completed.includes(id) ? "complete" :
+                !isLessonUnlocked(id, completed) ? "locked" : id === nextId ? "current" : "open";
+              return <TrailNode key={id} node={node} state={state} offset={offsets[position % offsets.length]} accent={accent} />;
+            })}
+          </View>
         </View>
-        {section.nodes.map((node, position) => {
-          const id = node.lesson.id;
-          const state = completed.includes(id) ? "complete" :
-            !isLessonUnlocked(id, completed) ? "locked" : id === nextId ? "current" : "open";
-          return <TrailNode key={id} node={node} state={state} offset={offsets[position]} accent={accent} />;
-        })}
-      </View>
+      ))}
     </View>
   );
 }
@@ -179,6 +185,7 @@ const local = StyleSheet.create({
   sectionMarker: { width: 5, height: 36, borderRadius: radii.featureIcon },
   sectionHeading: { flex: 1, gap: 2 },
   sectionCount: { ...styles.actionLabel, textAlign: "right", color: colors.textMuted },
+  topicTitle: { ...styles.actionLabel, textAlign: "center", marginBottom: 8 },
   trail: { position: "relative", paddingTop: spacing.headerGap / 2 },
   trackLayer: { position: "absolute", left: 0, right: 0, top: spacing.headerGap / 2 },
   trackSlot: { height: nodeStep },

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii, spacing } from "../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../ui/screen";
 import { LessonMascot } from "./lesson-mascot";
-import { findNextLesson, lessons, variableLessons } from "./lessons";
+import { findNextLesson, getLessonModule, isLessonUnlocked, lessons } from "./lessons";
 import type { Lesson } from "./lessons";
 import { useProgress } from "./progress";
 
@@ -16,7 +16,7 @@ export function LessonHeader({ lesson, step, sound }: {
 }) {
   const { activity } = useProgress();
   const number = lessons.indexOf(lesson) + 1;
-  const moduleNumber = variableLessons.indexOf(lesson) + 1;
+  const module = getLessonModule(lesson.id);
   return (
     <View style={local.header}>
       <Link href="/lessons" asChild>
@@ -25,8 +25,8 @@ export function LessonHeader({ lesson, step, sound }: {
         </Pressable>
       </Link>
       <View style={local.lessonProgress}>
-        <Text style={local.heading}>{moduleNumber
-          ? `Переменные · ${moduleNumber} из ${variableLessons.length}`
+        <Text style={local.heading}>{module
+          ? `${module.title} · ${module.steps.indexOf(lesson) + 1} из ${module.steps.length}`
           : `Урок ${number} из ${lessons.length}`}</Text>
         <View accessibilityRole="progressbar" accessibilityLabel="Шаг урока"
           accessibilityValue={{ min: 0, max: 3, now: step }} aria-valuemin={0} aria-valuemax={3} aria-valuenow={step} style={local.track}>
@@ -71,8 +71,10 @@ export function LessonResult({ lesson, onReview, solution = lesson.options[lesso
   explanation?: string;
 }) {
   const { completed, activity } = useProgress();
-  const next = findNextLesson(completed);
-  const moduleComplete = lesson === variableLessons.at(-1) && variableLessons.every(item => completed.includes(item.id));
+  const module = getLessonModule(lesson.id);
+  const nextInModule = module?.steps.find(item => !completed.includes(item.id) && isLessonUnlocked(item.id, completed));
+  const next = nextInModule ?? findNextLesson(completed);
+  const moduleComplete = lesson === module?.steps.at(-1) && module.steps.every(item => completed.includes(item.id));
 
   return (
     <Screen>
@@ -118,7 +120,7 @@ export function LessonResult({ lesson, onReview, solution = lesson.options[lesso
             ))}
           </View>
         </View>
-        {moduleComplete && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Модуль «Переменные» завершён!</Text>}
+        {moduleComplete && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Модуль «{module.title}» завершён!</Text>}
         {next ? <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }} label="Следующий урок" />
           : <>
             <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>

@@ -1,3 +1,5 @@
+import { additionalTopics } from "./additional-topics.ts";
+
 export type Lesson = {
   id: string;
   title: string;
@@ -83,8 +85,7 @@ export const variableLessons: readonly Lesson[] = [
   },
 ];
 
-export const lessons: readonly Lesson[] = [
-  ...variableLessons,
+const introductoryLessons: readonly Lesson[] = [
   {
     id: "types",
     title: "Строки и числа",
@@ -177,15 +178,30 @@ export const lessons: readonly Lesson[] = [
 
 export const lessonXp = 20;
 
-const variableIds = variableLessons.map(lesson => lesson.id);
+export type LessonModule = { id: string; title: string; steps: readonly Lesson[] };
 
-export function getVariablePrerequisites(lessonId: string): readonly string[] {
-  const index = variableIds.findIndex(id => id === lessonId);
-  return index > 0 ? variableIds.slice(0, index) : [];
+export const lessonModules: readonly LessonModule[] = [
+  { id: "variables", title: "Переменные", steps: variableLessons },
+  ...introductoryLessons.map(lesson => {
+    const topic = additionalTopics[lesson.id];
+    return { id: lesson.id, title: topic.title, steps: [{ ...lesson, ...topic.opening }, ...topic.steps] };
+  }),
+];
+
+export const lessons = lessonModules.flatMap(module => module.steps);
+
+export function getLessonModule(lessonId: string) {
+  return lessonModules.find(module => module.steps.some(lesson => lesson.id === lessonId));
+}
+
+export function getLessonPrerequisites(lessonId: string): readonly string[] {
+  const steps = getLessonModule(lessonId)?.steps ?? [];
+  const index = steps.findIndex(lesson => lesson.id === lessonId);
+  return index > 0 ? steps.slice(0, index).map(lesson => lesson.id) : [];
 }
 
 export function isLessonUnlocked(lessonId: string, completed: readonly string[]) {
-  return completed.includes(lessonId) || getVariablePrerequisites(lessonId).every(id => completed.includes(id));
+  return completed.includes(lessonId) || getLessonPrerequisites(lessonId).every(id => completed.includes(id));
 }
 
 export function findNextLesson(completed: readonly string[]) {
