@@ -1,89 +1,110 @@
 import { Link } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { isLessonUnlocked, variableLessons } from "../learning/lessons";
+import { courseSections } from "../learning/course-path";
+import type { CourseSection } from "../learning/course-path";
+import { LessonMascot } from "../learning/lesson-mascot";
+import { findNextLesson, isLessonUnlocked, lessons } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Screen, styles } from "../ui/screen";
+import { Action, ActionLink, Screen, styles } from "../ui/screen";
 
-type MapNode = { title: string; glyph: string; color: string; id: string; outlined?: boolean };
+type NodeState = "current" | "complete" | "open" | "locked";
 
-const rows: readonly (readonly (MapNode | null)[])[] = [
-  [
-    null,
-    { title: "Типы данных", glyph: "☰", color: colors.success, id: "types" },
-    { title: "Операторы", glyph: "+ −", color: colors.primary, id: "operators" },
-  ],
-  [null, null, { title: "Строки", glyph: "</>", color: colors.accent, id: "strings" }],
-  [
-    { title: "Тернарный оператор", glyph: "?:", color: colors.success, id: "ternary-operator", outlined: true },
-    { title: "Условия", glyph: "if", color: colors.primary, id: "conditions" },
-    { title: "Логические операторы", glyph: "&&", color: colors.yellow, id: "logical-operators" },
-  ],
-  [null, { title: "Массивы", glyph: "[·]", color: colors.accent, id: "arrays", outlined: true }, null],
-  [null, { title: "Функции", glyph: "ƒ", color: colors.success, id: "functions" }, null],
-];
+const offsets = [-24, -45, 0, 45, 16];
+const nodeStep = 104;
+const nodeSize = 58;
+const connectorWidth = 9;
+const sectionColors = [colors.accent, colors.primary, colors.success, colors.yellow];
 
-function Tile({ node, completed }: { node: MapNode; completed: boolean }) {
-  const tile = (
-    <View style={local.tile}>
-      <View style={[local.square, { borderColor: node.color, backgroundColor: node.outlined ? colors.background : node.color }]}>
-        <Text style={[local.glyph, { color: node.outlined ? node.color : colors.surface }]}>{node.glyph}</Text>
-        {completed && <Text accessible={false} style={local.check}>✓</Text>}
-      </View>
-      <Text style={local.label}>{node.title}</Text>
-    </View>
-  );
+function TrailConnector({ from, to, complete }: { from: number; to: number; complete: boolean }) {
+  const horizontal = to - from;
+  const length = Math.hypot(horizontal, nodeStep);
+  const angle = Math.atan2(nodeStep, horizontal) * 180 / Math.PI;
   return (
-    <Link href={{ pathname: "/lesson/[id]", params: { id: node.id } }} asChild>
-      <Pressable accessibilityRole="link" accessibilityLabel={node.title + (completed ? ", пройден" : "")}>{tile}</Pressable>
-    </Link>
+    <View pointerEvents="none" style={[
+      local.connector,
+      complete && local.connectorDone,
+      {
+        width: length,
+        marginLeft: (from + to - length) / 2,
+        transform: [{ rotate: angle + "deg" }],
+      },
+    ]} />
   );
 }
 
-function VariablesPath({ completed, ready }: { completed: readonly string[]; ready: boolean }) {
-  const done = variableLessons.filter(lesson => completed.includes(lesson.id)).length;
-  const next = variableLessons.find(lesson => !completed.includes(lesson.id))?.id;
-  return (
-    <View style={local.module}>
-      <View style={[styles.card, local.moduleHeader]}>
-        <View style={local.moduleHeading}>
-          <Text accessibilityRole="header" style={styles.subtitle}>Переменные</Text>
-          <Text style={styles.muted}>От первого let до работы со счётом</Text>
-          <Text style={styles.muted}>{ready ? `${done} из ${variableLessons.length} пройдено` : `${variableLessons.length} уроков`}</Text>
-        </View>
-        <Image source={require("../../assets/lesson-mascot.png")} resizeMode="contain" style={local.moduleMascot} />
+function TrailNode({ node, state, offset, accent }: {
+  node: CourseSection["nodes"][number]; state: NodeState; offset: number; accent: string;
+}) {
+  const { lesson, glyph } = node;
+  const status = { current: "Следующий урок", complete: "Пройдено", open: "Доступно", locked: "После предыдущих уроков" }[state];
+  const ornament = state === "complete" ? "✓" : glyph;
+  const face = (
+    <View style={local.node}>
+      <View style={[
+        local.token,
+        state === "open" && { borderColor: accent },
+        state === "current" && local.tokenCurrent,
+        state === "complete" && local.tokenDone,
+        state === "locked" && local.tokenLocked,
+      ]}>
+        <Text accessible={false} style={[
+          local.glyph, glyph.length > 3 && local.smallGlyph, state === "locked" && local.glyphLocked,
+        ]}>{ornament}</Text>
+        {state === "locked" && <View accessible={false} style={local.lock}>
+          <View style={local.lockArch} />
+          <View style={local.lockBody} />
+        </View>}
       </View>
-      <View style={local.moduleTrack}>
-        <View style={local.moduleLine} />
-        {variableLessons.map((lesson, index) => {
-          const complete = completed.includes(lesson.id);
-          const unlocked = isLessonUnlocked(lesson.id, completed);
-          const current = unlocked && !complete && next === lesson.id;
-          const label = complete ? "Пройдено" : current ? "Следующий урок" : !ready ? "Ожидает загрузки" : "После предыдущего урока";
-          const content = (
-            <>
-              <View style={[local.station, complete && local.stationDone, current && local.stationCurrent]}>
-                <Text accessible={false} style={[local.stationNumber, !unlocked && styles.muted]}>{complete ? "✓" : index + 1}</Text>
-              </View>
-              <View style={[local.stationLabel, current && local.stationLabelCurrent]}>
-                <Text style={styles.actionLabel}>{lesson.title}</Text>
-                <Text style={styles.muted}>{label}</Text>
-              </View>
-            </>
-          );
-          return (
-            <View key={lesson.id} style={[local.stationRow, index % 2 === 1 && local.stationOffset]}>
-              {unlocked ? (
-                <Link href={{ pathname: "/lesson/[id]", params: { id: lesson.id } }} asChild>
-                  <Pressable accessibilityRole="link" accessibilityLabel={lesson.title + ", " + label}
-                    style={({ pressed }) => pressed && styles.dimmed}>
-                    <View style={local.stationButton}>{content}</View>
-                  </Pressable>
-                </Link>
-              ) : <View style={local.stationButton} accessible accessibilityLabel={lesson.title + ", " + label}>{content}</View>}
+      <Text style={[local.nodeTitle, state === "locked" && local.titleLocked]}>{lesson.title}</Text>
+    </View>
+  );
+  const label = lesson.title + ", " + status;
+  return (
+    <View style={[local.nodeLocation, { transform: [{ translateX: offset }] }]}>
+      {state === "locked" ? <View accessible accessibilityLabel={label}>{face}</View> : (
+        <Link href={{ pathname: "/lesson/[id]", params: { id: lesson.id } }} asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel={label}
+            style={({ pressed }) => pressed && styles.dimmed}>
+            {face}
+          </Pressable>
+        </Link>
+      )}
+    </View>
+  );
+}
+
+function TrailSection({ section, index, completed, nextId, ready }: {
+  section: CourseSection; index: number; completed: readonly string[]; nextId?: string; ready: boolean;
+}) {
+  const accent = sectionColors[index % sectionColors.length];
+  const count = section.nodes.filter(({ lesson }) => completed.includes(lesson.id)).length;
+  return (
+    <View style={local.section}>
+      <View style={[styles.card, local.sectionHeader]}>
+        <View style={[local.sectionMarker, { backgroundColor: accent }]} />
+        <View style={local.sectionHeading}>
+          <Text accessibilityRole="header" style={styles.subtitle}>{section.title}</Text>
+          <Text style={styles.muted}>{section.description}</Text>
+        </View>
+        <Text accessibilityLabel={ready ? "Пройдено " + count + " из " + section.nodes.length : undefined}
+          style={local.sectionCount}>{ready ? count + " / " + section.nodes.length : "—"}</Text>
+      </View>
+      <View style={local.trail}>
+        <View pointerEvents="none" style={local.trackLayer}>
+          {section.nodes.slice(0, -1).map(({ lesson }, position) => (
+            <View key={lesson.id} style={local.trackSlot}>
+              <TrailConnector from={offsets[position]} to={offsets[position + 1]}
+                complete={completed.includes(lesson.id) && completed.includes(section.nodes[position + 1].lesson.id)} />
             </View>
-          );
+          ))}
+        </View>
+        {section.nodes.map((node, position) => {
+          const id = node.lesson.id;
+          const state = completed.includes(id) ? "complete" :
+            !isLessonUnlocked(id, completed) ? "locked" : id === nextId ? "current" : "open";
+          return <TrailNode key={id} node={node} state={state} offset={offsets[position]} accent={accent} />;
         })}
       </View>
     </View>
@@ -91,90 +112,103 @@ function VariablesPath({ completed, ready }: { completed: readonly string[]; rea
 }
 
 export default function Lessons() {
-  const { completed, activity, error, ready } = useProgress();
+  const { completed, activity, error, ready, reload } = useProgress();
+  const next = findNextLesson(completed);
+  const count = lessons.filter(lesson => completed.includes(lesson.id)).length;
 
   return (
     <Screen>
       <View style={local.map}>
-        <View style={local.header}>
+        <View style={local.heading}>
           <Text accessibilityRole="header" style={styles.title}>Уроки</Text>
-          <View style={local.streak}>
-            <Image source={require("../../assets/flame.png")} resizeMode="contain" style={local.streakIcon} />
-            <Text style={styles.subtitle}>{activity.streak}</Text>
+          <View style={local.streak} accessible accessibilityLabel={"Дней подряд: " + activity.streak}>
+            <Image source={require("../../assets/flame.png")} resizeMode="contain" style={local.flame} />
+            <Text style={styles.actionLabel}>{activity.streak}</Text>
           </View>
         </View>
-        {error && <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>}
-        <VariablesPath completed={completed} ready={ready} />
-        <Text accessibilityRole="header" style={styles.subtitle}>Другие темы</Text>
-        <View style={local.path}>
-          <View style={[local.horizontal, local.firstLine]} />
-          <View style={[local.horizontal, local.thirdLine]} />
-          <View style={[local.vertical, local.rightLine]} />
-          <View style={[local.vertical, local.middleLine]} />
-          {rows.map((row, index) => (
-            <View key={row.find(Boolean)?.title} style={local.row}>
-              {row.map((node, column) => (
-                <View key={column} style={local.slot}>
-                  {node && <Tile node={node} completed={completed.includes(node.id)} />}
-                </View>
-              ))}
-              {index === 1 && <View style={local.mascot}>
-                <Image source={require("../../assets/lesson-mascot.png")} resizeMode="contain" style={local.mascotImage} />
-                <Text style={local.intro}>Так держать!</Text>
-              </View>}
+        <View style={[styles.card, local.hero]}>
+          <View style={local.heroRow}>
+            <View style={local.heroCopy}>
+              <Text accessibilityRole="header" style={local.heroTitle}>JavaScript</Text>
+              <Text style={styles.body}>{ready ? count + " из " + lessons.length + " уроков пройдено" : "Курс для начинающих"}</Text>
+              <View accessibilityRole="progressbar" accessibilityLabel="Прогресс курса"
+                accessibilityValue={{ min: 0, max: lessons.length, now: count }} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={count}
+                style={local.heroTrack}>
+                <View style={[local.heroFill, { width: (count / lessons.length * 100) + "%" }]} />
+              </View>
             </View>
-          ))}
+            <LessonMascot mood="ready" style={local.heroMascot} />
+          </View>
+          {ready && (next ? (
+            <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
+              label={count ? "Продолжить" : "Начать обучение"} />
+          ) : <ActionLink href="/profile" label="Посмотреть прогресс" />)}
         </View>
+        {error && (
+          <>
+            <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>
+            <Action label="Повторить загрузку" onPress={reload} />
+          </>
+        )}
+        {courseSections.map((section, index) => (
+          <TrailSection key={section.title} section={section} index={index} completed={completed} nextId={next?.id} ready={ready} />
+        ))}
       </View>
     </Screen>
   );
 }
 
-const rowHeight = 142;
-const tileSize = 73;
-
 const local = StyleSheet.create({
-  map: { width: "100%", maxWidth: sizes.mobileFrameWidth - 66, alignSelf: "center" },
-  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  streak: { flexDirection: "row", alignItems: "center", gap: 8 },
-  streakIcon: { width: 26, height: 30 },
-  intro: { color: colors.text, fontSize: 12, lineHeight: 17, marginTop: 4 },
-  path: { marginTop: spacing.headerGap * 1.5 },
-  row: { height: rowHeight, flexDirection: "row", justifyContent: "space-between" },
-  slot: { width: tileSize },
-  tile: { alignItems: "center", gap: 6 },
-  square: { width: tileSize, height: tileSize, borderRadius: radii.button, borderWidth: 3, alignItems: "center", justifyContent: "center" },
-  glyph: { fontSize: 25, fontFamily: "monospace", fontWeight: "700" },
-  check: { position: "absolute", bottom: 1, right: 4, color: colors.surface, backgroundColor: colors.success, borderRadius: 5, paddingHorizontal: 2, fontSize: 13 },
-  label: { color: colors.text, fontSize: 10, textAlign: "center" },
-  horizontal: { position: "absolute", height: 2, left: tileSize / 2, right: tileSize / 2, backgroundColor: colors.border },
-  firstLine: { top: tileSize / 2, left: "50%" },
-  thirdLine: { top: rowHeight * 2 + tileSize / 2 },
-  vertical: { position: "absolute", width: 2, backgroundColor: colors.border },
-  rightLine: { right: tileSize / 2, top: tileSize / 2, height: rowHeight * 2 },
-  middleLine: { left: "50%", top: rowHeight * 2 + tileSize / 2, height: rowHeight * 2 },
-  mascot: { position: "absolute", left: "12%", top: -12, alignItems: "center" },
-  mascotImage: { width: 114, height: 99 },
-  module: { marginTop: spacing.headerGap, marginBottom: spacing.headerGap * 1.5 },
-  moduleHeader: { flexDirection: "row", alignItems: "center", backgroundColor: colors.warmSurface },
-  moduleHeading: { flex: 1, gap: 4 },
-  moduleMascot: { width: 68, height: 64 },
-  moduleTrack: { gap: spacing.headerGap / 2, paddingVertical: spacing.headerGap },
-  moduleLine: {
-    position: "absolute", top: spacing.headerGap * 2, bottom: spacing.headerGap * 2,
-    left: sizes.buttonHeight / 2, width: 2, backgroundColor: colors.outline,
+  map: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap },
+  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  streak: {
+    flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 4,
+    paddingHorizontal: spacing.headerGap / 2, paddingVertical: 5,
+    borderRadius: radii.button, backgroundColor: colors.warmSurface,
   },
-  stationRow: { minHeight: 62 },
-  stationOffset: { paddingLeft: spacing.headerGap * 0.75 },
-  stationButton: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2, minHeight: 62 },
-  station: {
-    width: sizes.buttonHeight, height: sizes.buttonHeight, borderRadius: sizes.buttonHeight / 2,
-    alignItems: "center", justifyContent: "center", backgroundColor: colors.background,
-    borderWidth: 2, borderColor: colors.outline,
+  flame: { width: 22, height: 24 },
+  hero: { backgroundColor: colors.warmSurface, borderColor: colors.border, gap: spacing.headerGap * 0.75 },
+  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
+  heroCopy: { flex: 1, gap: spacing.headerGap / 2 },
+  heroTitle: { ...styles.title, fontSize: 28 },
+  heroMascot: { width: "32%", maxWidth: 105, aspectRatio: 167 / 134 },
+  heroTrack: { height: 7, borderRadius: radii.featureIcon, overflow: "hidden", backgroundColor: colors.surface },
+  heroFill: { height: "100%", backgroundColor: colors.accent, borderRadius: radii.featureIcon },
+  section: { gap: spacing.headerGap },
+  sectionHeader: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface },
+  sectionMarker: { width: 5, height: 36, borderRadius: radii.featureIcon },
+  sectionHeading: { flex: 1, gap: 2 },
+  sectionCount: { ...styles.actionLabel, textAlign: "right", color: colors.textMuted },
+  trail: { position: "relative", paddingTop: spacing.headerGap / 2 },
+  trackLayer: { position: "absolute", left: 0, right: 0, top: spacing.headerGap / 2 },
+  trackSlot: { height: nodeStep },
+  connector: {
+    position: "absolute", left: "50%", top: (nodeSize + nodeStep - connectorWidth) / 2,
+    height: connectorWidth, backgroundColor: colors.outline, borderRadius: radii.featureIcon,
   },
-  stationDone: { backgroundColor: colors.successSurface, borderColor: colors.success },
-  stationCurrent: { backgroundColor: colors.primary, borderColor: colors.brand },
-  stationNumber: { color: colors.text, fontSize: 18, fontWeight: "700" },
-  stationLabel: { flex: 1, padding: 8, gap: 2, borderRadius: radii.button },
-  stationLabelCurrent: { backgroundColor: colors.warmSurface },
+  connectorDone: { backgroundColor: colors.accent },
+  nodeLocation: { width: 112, height: nodeStep, alignSelf: "center" },
+  node: { alignItems: "center", gap: 4 },
+  token: {
+    width: nodeSize, height: nodeSize, borderRadius: radii.button * 1.7,
+    borderWidth: 2, borderBottomWidth: 5, borderColor: colors.outline, backgroundColor: colors.surface,
+    alignItems: "center", justifyContent: "center",
+  },
+  tokenCurrent: { backgroundColor: colors.primary, borderColor: colors.introButton },
+  tokenDone: { backgroundColor: colors.successSurface, borderColor: colors.success },
+  tokenLocked: { backgroundColor: colors.background },
+  glyph: { color: colors.text, fontSize: 23, fontWeight: "700" },
+  smallGlyph: { fontSize: 17 },
+  glyphLocked: { color: colors.textMuted },
+  lock: {
+    position: "absolute", bottom: -3, right: -3, width: 19, height: 19,
+    alignItems: "center", justifyContent: "center", backgroundColor: colors.track, borderRadius: radii.featureIcon,
+  },
+  lockArch: { width: 6, height: 6, borderWidth: 1, borderColor: colors.textMuted, borderRadius: 3, marginBottom: -2 },
+  lockBody: { width: 9, height: 6, backgroundColor: colors.textMuted, borderRadius: 2 },
+  nodeTitle: {
+    ...styles.muted, color: colors.text, fontWeight: "700", textAlign: "center",
+    backgroundColor: colors.background, borderRadius: radii.featureIcon, paddingHorizontal: 3,
+  },
+  titleLocked: { color: colors.textMuted },
 });
