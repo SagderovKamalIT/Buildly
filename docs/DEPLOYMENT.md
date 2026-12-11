@@ -72,6 +72,18 @@ scp @sshOpts $archive root@92.63.100.15:/root/
 
 ## Серверное хранение прогресса
 
+### Обновление до 29 уроков
+
+Релиз `538f8bf` находится в `.expo/deploy/buildly-stage-538f8bf.tar.gz`. SHA-256 — `23ac21bdff9c2fbec912d936c21a712eea725a87cf9e266e9112ebc326c37d50`. Передать архив и актуальный `deploy/activate-firstvds-progress.sh` в `/root/`, затем из SSH выполнить:
+
+```bash
+bash /root/activate-firstvds-progress.sh 538f8bf 23ac21bdff9c2fbec912d936c21a712eea725a87cf9e266e9112ebc326c37d50 29
+```
+
+Сценарий проверяет архив и число страниц, делает приватные дампы двух баз, переключает API входа, прогресс, помощника и HTTPS-корень. При сбое после изменений он восстанавливает прежние конфигурации служб и Nginx. HTTP webroot ACME сохраняется. `BUILDLY_COURSE_29_READY` подтверждает выдачу новой карты и урока через HTTPS на VPS. После запуска открыть карту в браузере, войти и проверить переход между уроками на своём аккаунте.
+
+### Первый запуск базы прогресса
+
 Для подготовленного релиза e17d611 на текущем FirstVDS передать из PowerShell архив `.expo/deploy/buildly-stage-e17d611.tar.gz` и сценарий `deploy/activate-firstvds-progress.sh` в `/root/`. Запустить на VPS `bash /root/activate-firstvds-progress.sh`. Сценарий сверяет SHA-256, создаёт приватные резервные копии PostgreSQL в `/srv/buildly/backups`, готовит базу прогресса, переключает API входа и HTTPS-корень. При сбое восстанавливает прежние конфигурации API и Nginx. HTTP webroot ACME и запущенный ИИ-помощник сохраняются. Маркер `BUILDLY_PROGRESS_HTTPS_READY` завершает серверную проверку. В браузере по-прежнему нужно пройти тест на двух сессиях.
 
 Для ручного развёртывания выполнить следующие шаги.
