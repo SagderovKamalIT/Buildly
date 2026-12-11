@@ -4,13 +4,14 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing } from "../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../ui/screen";
+import { LessonMascot } from "./lesson-mascot";
 import { findNextLesson, lessons } from "./lessons";
 import type { Lesson } from "./lessons";
 import { useProgress } from "./progress";
 
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
-export function LessonHeader({ lesson }: { lesson: Lesson }) {
+export function LessonHeader({ lesson, step }: { lesson: Lesson; step: 1 | 2 | 3 }) {
   const { activity } = useProgress();
   const number = lessons.indexOf(lesson) + 1;
   return (
@@ -22,7 +23,11 @@ export function LessonHeader({ lesson }: { lesson: Lesson }) {
       </Link>
       <View style={local.lessonProgress}>
         <Text style={local.heading}>Урок {number} из {lessons.length}</Text>
-        <View style={local.track}><View style={[local.fill, { width: `${number / lessons.length * 100}%` }]} /></View>
+        <View accessibilityRole="progressbar" accessibilityLabel="Шаг урока"
+          accessibilityValue={{ min: 0, max: 3, now: step }} aria-valuemin={0} aria-valuemax={3} aria-valuenow={step} style={local.track}>
+          {[1, 2, 3].map(segment => <View key={segment} style={[local.segment, segment <= step && local.fill]} />)}
+        </View>
+        <Text style={styles.muted}>{step === 1 ? "Пример" : step === 2 ? "Практика" : "Разбор"}</Text>
       </View>
       <View style={local.streak}>
         <Image source={require("../../assets/flame.png")} contentFit="contain" style={local.icon} />
@@ -36,9 +41,9 @@ export function LessonSuccess({ lesson, onContinue }: { lesson: Lesson; onContin
   return (
     <Screen>
       <View style={local.content}>
-        <LessonHeader lesson={lesson} />
+        <LessonHeader lesson={lesson} step={3} />
         <View style={local.celebration}>
-          <Image source={require("../../assets/success-mascot.svg")} contentFit="contain" style={local.largeMascot} />
+          <LessonMascot mood="success" style={local.largeMascot} />
           <Text accessibilityRole="header" style={styles.title}>Отлично!</Text>
           <Text style={local.body}>Ты решил задачу правильно</Text>
         </View>
@@ -60,9 +65,9 @@ export function LessonResult({ lesson, onReview, solution = lesson.options[lesso
   return (
     <Screen>
       <View style={local.content}>
-        <LessonHeader lesson={lesson} />
+        <LessonHeader lesson={lesson} step={3} />
         <View style={local.resultArt}>
-          <Image source={require("../../assets/result-mascot.svg")} contentFit="contain" style={local.smallMascot} />
+          <LessonMascot mood="review" style={local.smallMascot} />
           <Text accessibilityRole="header" style={local.body}>Ты решил задачу правильно</Text>
         </View>
         <View style={[styles.card, local.solution]}>
@@ -122,11 +127,12 @@ const local = StyleSheet.create({
   lessonProgress: { flex: 1, gap: 6, alignItems: "center" },
   heading: { color: colors.text, fontSize: 12, fontWeight: "700" },
   body: { color: colors.text, fontSize: 12, lineHeight: 19 },
-  track: { width: "100%", height: 4, backgroundColor: colors.track, borderRadius: 2, overflow: "hidden" },
-  fill: { height: 4, backgroundColor: colors.accent },
+  track: { width: "100%", flexDirection: "row", gap: 4 },
+  segment: { height: 5, flex: 1, backgroundColor: colors.track, borderRadius: 3 },
+  fill: { backgroundColor: colors.accent },
   streak: { flexDirection: "row", alignItems: "center", gap: 5 },
   icon: { width: 22, height: 22 },
-  celebration: { minHeight: 410, gap: 10, alignItems: "center", justifyContent: "center" },
+  celebration: { minHeight: 300, gap: spacing.headerGap, alignItems: "center", justifyContent: "center" },
   largeMascot: { width: 232, height: 194 },
   resultArt: { alignItems: "center", gap: 8 },
   smallMascot: { width: 163, height: 136 },
