@@ -1,0 +1,20 @@
+[Unit]
+Description=Buildly email authentication
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=buildly
+Group=buildly
+WorkingDirectory=/srv/buildly/apps/api
+ExecStart=/usr/bin/env node --env-file=.env auth-server.ts
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Buildly",
+    "slug": "buildly",
+    "scheme": "buildly",
+    "icon": "./assets/launcher-icon.png",
+    "version": "0.1.0",
+    "platforms": [
+      "android",
+      "ios",
+      "web"
+    ],
+    "plugins": [
+      "expo-router"
+    ],
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/launcher-icon.png"
+    }
+  }
+}
