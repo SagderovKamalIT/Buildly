@@ -63,6 +63,26 @@ export async function requestFreeAnswer(primary: Route, instructions: string, in
   return { error: limited ? "quota" : "unavailable" };
 }
 
+const commonQuestions = [
+  {
+    question: /^(?:как (?:работают|устроены) массивы|что такое массив(?:ы)?)(?: в (?:javascript|js))?[?.!]*$/iu,
+    answer: "Массив — упорядоченный список значений. Индексы начинаются с нуля: `items[0]` — первый элемент, `items[1]` — второй. Длину можно узнать через `items.length`.\n\n```javascript\nconst items = ['HTML', 'CSS', 'JavaScript'];\nconsole.log(items[1]); // CSS\n```",
+  },
+  {
+    question: /^чем (?:`?let`? отличается от `?const`?|`?const`? отличается от `?let`?)(?: в (?:javascript|js))?[?.!]*$/iu,
+    answer: "Через `let` объявляют переменную, которой можно присвоить новое значение. Переменную, объявленную через `const`, нужно сразу инициализировать, а переприсваивать её нельзя. При этом у массива или объекта, записанного в `const`, можно менять содержимое.\n\n```javascript\nlet score = 1;\nscore = 2; // допустимо\nconst skills = ['HTML'];\nskills.push('JS'); // допустимо\n```",
+  },
+  {
+    question: /^что такое замыкание(?: в (?:javascript|js))?[?.!]*$/iu,
+    answer: "Замыкание позволяет функции обращаться к переменным из области, где она была создана, даже после завершения внешней функции. Здесь `count` сохраняется между вызовами.\n\n```javascript\nfunction makeCounter() {\n  let count = 0;\n  return () => ++count;\n}\nconst next = makeCounter();\nconsole.log(next()); // 1\nconsole.log(next()); // 2\n```",
+  },
+];
+
+export function getCommonCourseReply(question: string) {
+  const match = commonQuestions.find(item => item.question.test(question));
+  return match ? "**Из материалов курса**\n\n" + match.answer : null;
+}
+
 const topics = [
   ["variables-const", /\bconst\b/iu],
   ["variables", /переменн|\blet\b/iu],

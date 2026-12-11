@@ -95,6 +95,15 @@ for (const [provider, url, model, port] of providers) {
       assert.match(answer, /Из материалов курса/);
       assert.match(answer, /индекс/i);
       assert.match(answer, /```javascript/);
+      const comparison = await ask("Чем let отличается от const в JavaScript?");
+      assert.equal(comparison.status, 200);
+      assert.match((await comparison.json()).answer, /переприсваивать её нельзя/);
+      const closure = await ask("Что такое замыкание в JavaScript?");
+      assert.equal(closure.status, 200);
+      assert.match((await closure.json()).answer, /console\.log\(next\(\)\); \/\/ 2/);
+      const unavailable = await ask("Как начать разбираться в массивах JavaScript?");
+      assert.equal(unavailable.status, 200);
+      assert.match((await unavailable.json()).answer, /Из материалов курса/);
       const hint = await ask("Подскажи", "variables");
       assert.equal(hint.status, 200);
       assert.match((await hint.json()).answer, /последнее присваивание/i);

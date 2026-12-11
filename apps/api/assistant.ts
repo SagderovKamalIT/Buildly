@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { maxQuestionLength, readExchanges } from "../client/src/assistant/context.ts";
 import { lessons } from "../client/src/learning/lessons.ts";
 
-import { getCourseReply, requestFreeAnswer } from "./assistant-free.ts";
+import { getCommonCourseReply, getCourseReply, requestFreeAnswer } from "./assistant-free.ts";
 
 const provider = process.env.BUILDLY_ASSISTANT_PROVIDER ?? "zveno";
 const freeProvider = provider === "openrouter" || provider === "zveno" ? provider : undefined;
@@ -118,6 +118,10 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
   }
   const data = await parseRequest(request).catch(() => null);
   if (!data) return send(response, 400, { error: "Проверь вопрос и длину сообщения." });
+  if (freeProvider && !data.lesson && data.previousTurns.length === 0) {
+    const commonReply = getCommonCourseReply(data.question);
+    if (commonReply) return send(response, 200, { answer: commonReply });
+  }
   const courseReply = freeProvider ? getCourseReply(data.question, data.lesson?.id) : null;
   if (!remaining || active >= 2) {
     if (courseReply) return send(response, 200, { answer: courseReply });
