@@ -34,7 +34,7 @@ for (const [provider, url, model, port] of providers) {
         const context = JSON.parse(body.messages[1].content);
         if (context.question !== "Почему не 2?") {
           assert.equal(target, standby, "Skip primary during Retry-After");
-          return new Response(null, { status: 429 });
+          return new Response(null, { status: ${JSON.stringify(provider)} === "zveno" ? 403 : 429 });
         }
         assert.equal(context.lesson.id, "variables");
         assert.ok(!("correct" in context.lesson));
@@ -98,7 +98,7 @@ for (const [provider, url, model, port] of providers) {
       const hint = await ask("Подскажи", "variables");
       assert.equal(hint.status, 200);
       assert.match((await hint.json()).answer, /последнее присваивание/i);
-      assert.equal((await ask("Что такое event loop?")).status, 429);
+      assert.equal((await ask("Что такое event loop?")).status, provider === "zveno" ? 502 : 429);
     } finally {
       child.kill();
       await exit;

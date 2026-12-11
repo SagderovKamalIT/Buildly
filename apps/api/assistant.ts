@@ -133,7 +133,7 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
     if (freeProvider) {
       const result = await requestFreeAnswer(freeProvider, instructions, input);
       if ("answer" in result) return send(response, 200, result);
-      if (courseReply && result.error !== "rejected") return send(response, 200, { answer: courseReply });
+      if (courseReply) return send(response, 200, { answer: courseReply });
       if (result.error === "quota") {
         return send(response, 429, { error: "Бесплатные модели сейчас перегружены. Попробуй чуть позже." });
       }

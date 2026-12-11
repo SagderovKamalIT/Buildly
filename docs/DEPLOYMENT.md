@@ -134,8 +134,12 @@ POST-запросы отправляются с того же origin. На ло�
 
 ```bash
 systemctl restart buildly-assistant
+curl --noproxy '*' -sS --retry 5 --retry-connrefused --retry-delay 1 --max-time 8 \
+  -o /dev/null http://127.0.0.1:8787/assistant
 api=$(systemctl show -p WorkingDirectory --value buildly-auth)
 /usr/local/bin/node --env-file=/etc/buildly/auth.env /root/check-assistant-83d17f9.mjs "$api"
 ```
 
 Проверка использует существующий служебный аккаунт `release-qa-…@buildly.invalid` и отзывает пятиминутную сессию после завершения. Признак живого ответа в HTTPS API под аккаунтом — `BUILDLY_ASSISTANT_MODEL_ANSWER_OK`. Метка `BUILDLY_ASSISTANT_COURSE_REPLY_OK` подтверждает ответ из учебных материалов при недоступности модели. При первой проверке получили `BUILDLY_ASSISTANT_QA_SESSION_OK`, `BUILDLY_ASSISTANT_GENERATION_FAILED HTTP_429` и `BUILDLY_ASSISTANT_COURSE_REPLY_OK`. На момент выкладки ключ OpenRouter отсутствовал.
+
+После добавления ключа тест с действующей сессией получил HTTP 502. Прямые запросы из FirstVDS показали HTTP 429 от ZvenoAI с исчерпанной бесплатной квотой и HTTP 403 `Access denied by security policy` от OpenRouter. Учебные материалы доступны при таком сочетании ответов после обновления AI06. Для подтверждения генерации повторить проверку после восстановления доступности бесплатного маршрута.
