@@ -112,4 +112,16 @@ bash /root/activate-firstvds-progress.sh 538f8bf 23ac21bdff9c2fbec912d936c21a712
 | `POST /api/auth/yandex/start` | URL авторизации и временная cookie, тело `{ "mode": "link" }` или `{ "mode": "sign-in" }` |
 | `GET /api/auth/yandex/callback` | Проверка OAuth, привязка или выдача сессии и возврат в Buildly |
 
-POST-запросы отправляются с того же origin. На локальном HTTP режим включается явно через `BUILDLY_AUTH_ALLOW_HTTP_LOCAL=1` и допускает только loopback origin. Для локальной проверки указать `BUILDLY_AUTH_ORIGIN=http://localhost:8081` и оставить API на порту 8788. Запустить `npm run start:auth` в `apps/api` и `npm run web -- --localhost` в `apps/client`, открыть `http://localhost:8081/sign-in`. Использовать одинаковый origin в браузере и настройке API. Синхронизация прогресса с аккаунтом ещё не реализована.
+POST-запросы отправляются с того же origin. На локальном HTTP режим включается явно через `BUILDLY_AUTH_ALLOW_HTTP_LOCAL=1` и допускает только loopback origin. Для локальной проверки указать `BUILDLY_AUTH_ORIGIN=http://localhost:8081` и оставить API на порту 8788. Запустить `npm run start:auth` в `apps/api` и `npm run web -- --localhost` в `apps/client`, открыть `http://localhost:8081/sign-in`. Использовать одинаковый origin в браузере и настройке API. Для синхронизации прогресса аккаунта требуется настроенная БД `buildly_progress`.
+
+## Релиз 4dce74c с обязательными тестом и кодом
+
+Из Windows PowerShell запустить подготовленный сценарий:
+
+```powershell
+& 'D:\Development\Buildly\.expo\deploy\publish-firstvds-4dce74c.ps1'
+```
+
+Сценарий загружает архив клиента и API, сверяет SHA-256 и запускает штатное переключение служб и Nginx с откатом при сбое проверок. Этот релиз не добавляет миграций. После переключения отдельная проверка проходит через HTTPS с тестовым аккаунтом `@buildly.invalid` и двумя пятиминутными сессиями. Она проверяет отказ при одном ответе, неверном тесте и неверном коде, сохранение завершения после двух верных ответов, повтор без дублей и открытие следующего урока. Письма не отправляются. Проверка оставляет запись тестового аккаунта с результатами двух заданий.
+
+`BUILDLY_PROGRESS_HTTPS_READY` подтверждает переключение сайта и служб. `BUILDLY_ACCOUNT_PRACTICE_HTTPS_OK` подтверждает прохождение проверки аккаунта.
