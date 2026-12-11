@@ -30,6 +30,7 @@ export function onSessionChange(listener: () => void) {
 export async function authRequest<Result>(
   action: "me" | "request-code" | "verify-code" | "logout" | "yandex/start",
   body?: { email: string } | { challengeId: string; code: string } | { mode: "link" | "sign-in" },
+  signal?: AbortSignal,
 ): Promise<Result> {
   const unavailable = "Вход временно недоступен. Попробуй позже.";
   const response = await fetch(`/api/auth/${action}`, {
@@ -37,6 +38,7 @@ export async function authRequest<Result>(
     credentials: "same-origin",
     headers: body ? { "Content-Type": "application/json" } : undefined,
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   }).catch(() => { throw new Error(unavailable); });
   if (!response.headers.get("content-type")?.startsWith("application/json")) {
     throw new Error(unavailable);

@@ -71,16 +71,17 @@ export class AuthStore {
       }
 
       await client.query("UPDATE auth_email_codes SET used_at = now() WHERE id = $1", [id]);
+      const newUserId = randomUUID();
       const { rows: [user] } = await client.query<User>(`
         INSERT INTO auth_users (id, email) VALUES ($1, $2)
         ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
         RETURNING id, email
-      `, [randomUUID(), challenge.email]);
+      `, [newUserId, challenge.email]);
       const token = newSession();
       await client.query(`
         INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '7 days')
       `, [sessionDigest(token), user.id]);
-      return { user, token };
+      return { user, token, newAccount: user.id === newUserId };
     });
   }
 

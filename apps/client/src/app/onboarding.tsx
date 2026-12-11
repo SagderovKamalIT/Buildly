@@ -1,10 +1,11 @@
 import { Image } from "expo-image";
-import { Link } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { cancelCourseSelection, finishCourseSelection } from "../learning/course-entry";
 import { colors, radii, spacing } from "../theme/tokens";
-import { ActionLink, Screen, styles } from "../ui/screen";
+import { Action, Screen, styles } from "../ui/screen";
 
 const languages = [
   { title: "JavaScript", image: require("../../assets/javascript.png") },
@@ -46,6 +47,9 @@ function Options({ options, selected, onSelect }: {
 }
 
 export default function Onboarding() {
+  const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const editingPlan = from === "plan";
   const [language, setLanguage] = useState("JavaScript");
   const [level, setLevel] = useState("Новичок");
   const courseAvailable = language === "JavaScript" && level === "Новичок";
@@ -54,14 +58,14 @@ export default function Onboarding() {
     <Screen menu={false}>
       <View style={local.content}>
         <View style={local.top}>
-          <Link href="/welcome" asChild>
-            <Pressable accessibilityRole="link" accessibilityLabel="Назад" style={local.back}>
+          <Link href={editingPlan ? "/profile" : "/welcome"} asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel="Назад" style={local.back} onPress={cancelCourseSelection}>
               <Image source={require("../../assets/onboarding-back.png")} contentFit="contain" style={local.sectionIcon} />
             </Pressable>
           </Link>
           <View style={local.track}><View style={local.progress} /></View>
         </View>
-        <Text accessibilityRole="header" style={local.title}>Давай начнем!</Text>
+        <Text accessibilityRole="header" style={local.title}>{editingPlan ? "План обучения" : "Давай начнем!"}</Text>
         <Text style={local.subtitle}>Выбери язык программирования{"\n"}и укажи свой уровень</Text>
         <View style={local.section}>
           <View style={local.row}>
@@ -92,7 +96,11 @@ export default function Onboarding() {
             </Text>
           </View>
         </View>
-        <ActionLink href="/home" label={courseAvailable ? "Продолжить" : "Начать с JavaScript для новичков"} />
+        <Action label={courseAvailable ? editingPlan ? "Вернуться к урокам" : "Продолжить" : "Начать с JavaScript для новичков"}
+          onPress={() => {
+            if (editingPlan) cancelCourseSelection();
+            router.replace(finishCourseSelection());
+          }} />
       </View>
     </Screen>
   );

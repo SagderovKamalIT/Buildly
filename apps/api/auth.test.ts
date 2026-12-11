@@ -27,7 +27,7 @@ test("email login keeps credentials server-side and protects the cookie flow", a
         if (!digest || id !== challengeId || !matchesCode(digest, codeDigest("test-secret", id, code))) return null;
         digest = undefined;
         active = true;
-        return { user, token };
+        return { user, token, newAccount: true };
       },
       async userFor(value) { return active && value === token ? user : null; },
       async revoke(value) { if (value === token) active = false; },
@@ -57,7 +57,7 @@ test("email login keeps credentials server-side and protects the cookie flow", a
     assert.equal((await post("/verify-code", { challengeId, code: wrong })).status, 401);
     const verified = await post("/verify-code", { challengeId, code: emailedCode });
     assert.equal(verified.status, 200);
-    assert.deepEqual(await verified.json(), { user });
+    assert.deepEqual(await verified.json(), { user, newAccount: true });
     const setCookie = verified.headers.get("set-cookie");
     assert.ok(setCookie?.includes("HttpOnly") && setCookie.includes("Secure") && setCookie.includes("SameSite=Lax"));
     const cookie = setCookie.split(";")[0];

@@ -1,20 +1,42 @@
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Link, useFocusEffect, useRouter } from "expo-router";
-import { useCallback } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { authRequest, emailSignInAvailable } from "../auth/client";
+import type { Account } from "../auth/client";
 import { colors, sizes, spacing } from "../theme/tokens";
 
 const introDurationMs = 2000;
 
 export default function Intro() {
+  const [attempt, setAttempt] = useState(0);
+  return <Splash key={attempt} onRetry={() => setAttempt(value => value + 1)} />;
+}
+
+function Splash({ onRetry }: { onRetry: () => void }) {
   const router = useRouter();
+  const [failed, setFailed] = useState(false);
 
   useFocusEffect(useCallback(() => {
-    const timer = setTimeout(() => router.replace("/welcome"), introDurationMs);
-    return () => clearTimeout(timer);
+    let active = true;
+    const started = Date.now();
+    const controller = new AbortController();
+    const deadline = setTimeout(() => controller.abort(), 8_000);
+    let transition: ReturnType<typeof setTimeout>;
+    const check = emailSignInAvailable
+      ? authRequest<{ user: Account | null }>("me", undefined, controller.signal)
+      : Promise.resolve({ user: null });
+    const afterSplash = (action: () => void) => {
+      if (active) transition = setTimeout(action, Math.max(0, introDurationMs - (Date.now() - started)));
+    };
+    void check.then(
+      ({ user }) => afterSplash(() => router.replace(user ? "/lessons" : "/welcome")),
+      () => afterSplash(() => setFailed(true)),
+    ).finally(() => clearTimeout(deadline));
+    return () => { active = false; controller.abort(); clearTimeout(transition); clearTimeout(deadline); };
   }, [router]));
 
   return (
@@ -35,14 +57,22 @@ export default function Intro() {
               <Image source={require("../../assets/intro-mascot.svg")} contentFit="contain" style={local.mascot} />
               <Image source={require("../../assets/intro-shadow.svg")} contentFit="contain" style={local.shadow} />
             </View>
-            <Link href="/welcome" replace asChild>
-              <Pressable accessibilityRole="link" style={local.start}>
-                <Text style={local.startLabel}>Начни свой путь</Text>
-                <View style={local.circle}>
-                  <Image source={require("../../assets/intro-down.png")} contentFit="contain" style={local.down} />
-                </View>
-              </Pressable>
-            </Link>
+            <View style={local.start} accessibilityLiveRegion="polite">
+              {failed ? (
+                <>
+                  <Text accessibilityRole="alert" style={local.startLabel}>Не удалось проверить вход</Text>
+                  <Pressable accessibilityRole="button" style={local.retry} onPress={onRetry}>
+                    <Text style={local.startLabel}>Повторить</Text>
+                  </Pressable>
+                  <Link href="/welcome" replace style={local.startLabel}>К приветствию</Link>
+                </>
+              ) : (
+                <>
+                  <ActivityIndicator color={colors.surface} />
+                  <Text style={local.startLabel}>Загружаем Buildly…</Text>
+                </>
+              )}
+            </View>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -66,6 +96,5 @@ const local = StyleSheet.create({
   shadow: { position: "absolute", width: 132, height: 19, bottom: 10 },
   start: { alignItems: "center", gap: 8 },
   startLabel: { color: colors.surface, fontSize: 14, fontWeight: "700" },
-  circle: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.introButton, alignItems: "center", justifyContent: "center" },
-  down: { width: 34, height: 34 },
+  retry: { minHeight: 44, paddingHorizontal: spacing.headerGap, borderRadius: 12, backgroundColor: colors.introButton, justifyContent: "center" },
 });

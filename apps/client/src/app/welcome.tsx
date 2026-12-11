@@ -1,9 +1,11 @@
+import { useRouter } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { emailSignInAvailable } from "../auth/client";
+import { beginCourseSelection } from "../learning/course-entry";
 import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
-import { ActionLink, Screen, styles } from "../ui/screen";
+import { Action, Screen, styles } from "../ui/screen";
 
 const features = [
   ["Короткие задания", "Решай небольшие задачи за 3–5 минут", require("../../assets/target.png")],
@@ -13,6 +15,18 @@ const features = [
 
 export default function Welcome() {
   const { completed } = useProgress();
+  const router = useRouter();
+
+  function start() {
+    if (emailSignInAvailable) {
+      router.push({ pathname: "/sign-in", params: { from: "start" } });
+    } else if (completed.length) {
+      router.replace("/lessons");
+    } else {
+      beginCourseSelection();
+      router.push("/onboarding");
+    }
+  }
   return (
     <Screen menu={false}>
       <View style={local.column}>
@@ -33,9 +47,7 @@ export default function Welcome() {
         ))}
         <View style={local.actions}>
           <View>
-            <ActionLink href={emailSignInAvailable
-              ? { pathname: "/sign-in", params: { from: "start" } }
-              : completed.length ? "/home" : "/onboarding"} label="Начать" />
+            <Action label="Начать" onPress={start} />
             <View pointerEvents="none" style={local.arrowSlot}>
               <Image source={require("../../assets/arrow.png")} resizeMode="contain" style={local.arrow} />
             </View>

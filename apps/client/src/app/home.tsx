@@ -1,26 +1,36 @@
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
+import { consumeCourseConfirmation } from "../learning/course-entry";
 import { findNextLesson } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, spacing } from "../theme/tokens";
-import { ActionLink, Screen, styles } from "../ui/screen";
+import { Action, ActionLink, Screen, styles } from "../ui/screen";
 
 export default function Home() {
   const { completed, ready, error } = useProgress();
+  const router = useRouter();
+  const [confirmation, setConfirmation] = useState(false);
   const next = ready ? findNextLesson(completed) : undefined;
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) setConfirmation(consumeCourseConfirmation()); });
+    return () => { active = false; };
+  }, []));
 
   return (
     <Screen>
       <View style={local.content}>
         <View style={local.hero}>
-          <Text accessibilityRole="header" style={local.ready}>Готово!</Text>
-          <Text style={local.headline}>Ты готов начать путь{"\n"}в программировании</Text>
-          <Text style={local.heroCopy}>Мы подобрали тебе персональный{"\n"}план обучения. Вперёд к знаниям!</Text>
+          <Text accessibilityRole="header" style={local.ready}>{confirmation ? "Готово!" : "Твой курс"}</Text>
+          <Text style={local.headline}>{confirmation ? "Ты готов начать путь\nв программировании" : "JavaScript для начинающих"}</Text>
+          {confirmation && <Text style={local.heroCopy}>Твой план обучения готов. Вперёд к знаниям!</Text>}
         </View>
         <Image source={require("../../assets/home-mascot.png")} resizeMode="contain"
           accessibilityLabel="Персонаж Buildly изучает JavaScript" style={local.illustration} />
         <View style={local.card}>
-          <Text style={local.heading}>Твой старт</Text>
+          <Text style={local.heading}>{confirmation ? "Твой старт" : "План обучения"}</Text>
           <View style={local.row}>
             <Image source={require("../../assets/javascript.png")} style={local.icon} />
             <View>
@@ -40,7 +50,9 @@ export default function Home() {
           </View>
         </View>
         {error && <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>}
-        {next ? (
+        {confirmation ? (
+          <Action label="К урокам" onPress={() => router.replace("/lessons")} />
+        ) : next ? (
           <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
             label={completed.length ? "Продолжить обучение" : "Начать обучение"} />
         ) : ready && (

@@ -175,7 +175,7 @@ export function createAuthHandler({ origin, store, sendCode, yandex, progress }:
       const result = await store.verify(id, code);
       if (!result) return send(response, 401, { error: "Код неверный или устарел." });
       setCookie(response, result.token, 7 * 86400);
-      return send(response, 200, { user: result.user });
+      return send(response, 200, { user: result.user, newAccount: result.newAccount });
     } catch {
       return send(response, 503, { error: path === "/api/auth/progress"
         ? "Прогресс временно недоступен. Попробуй ещё раз." : "Вход временно недоступен." });

@@ -4,9 +4,9 @@ import { Image, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { authRequest, emailSignInAvailable } from "../auth/client";
 import type { Account } from "../auth/client";
-import { useProgress } from "../learning/progress";
+import { beginCourseSelection, cancelCourseSelection } from "../learning/course-entry";
 import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
-import { Action, ActionLink, Screen, styles } from "../ui/screen";
+import { Action, Screen, styles } from "../ui/screen";
 
 type SessionStatus = { user: Account | null; emailEnabled?: boolean; yandexEnabled?: boolean; yandexLinked?: boolean };
 
@@ -25,8 +25,7 @@ type Step =
 export default function SignIn() {
   const { from, yandex } = useLocalSearchParams<{ from?: string; yandex?: string }>();
   const router = useRouter();
-  const starting = from === "start";
-  const { completed, ready: progressReady, error: progressError, reload: reloadProgress } = useProgress();
+  const starting = from === "start" || from === "welcome";
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -54,13 +53,10 @@ export default function SignIn() {
     return () => { active = false; };
   }, []);
 
-  const resuming = starting && step.kind === "account";
-  const hasCompletedLessons = completed.length > 0;
+  const resuming = step.kind === "account" && (starting || yandex === "signed-in");
   useEffect(() => {
-    if (resuming && progressReady) {
-      router.replace(hasCompletedLessons ? "/home" : "/onboarding");
-    }
-  }, [hasCompletedLessons, progressReady, resuming, router]);
+    if (resuming) router.replace("/lessons");
+  }, [resuming, router]);
 
   const canSubmit = !pending && (step.kind === "account" ||
     (step.kind === "code" ? code.length === 6 : emailEnabled && email.trim().length > 0));
@@ -77,17 +73,17 @@ export default function SignIn() {
           break;
         }
         case "code": {
-          const { user } = await authRequest<{ user: Account }>("verify-code", { challengeId: step.challengeId, code });
+          const { newAccount } = await authRequest<{ user: Account; newAccount?: boolean }>("verify-code", {
+            challengeId: step.challengeId, code,
+          });
           setCode("");
-          setStep({ kind: "account", user });
-          if (yandexEnabled && !starting) {
-            const status = await authRequest<SessionStatus>("me");
-            setYandexLinked(Boolean(status.yandexLinked));
-          }
+          if (newAccount) beginCourseSelection();
+          router.replace(newAccount ? "/onboarding" : "/lessons");
           break;
         }
         case "account":
           await authRequest("logout");
+          cancelCourseSelection();
           setYandexLinked(false);
           setStep({ kind: "email" });
       }
@@ -131,10 +127,7 @@ export default function SignIn() {
         {!emailSignInAvailable ? (
           <Text style={styles.body}>Вход доступен в веб-версии Buildly с сервером.</Text>
         ) : resuming ? (
-          <>
-            <Text accessibilityLiveRegion="polite" style={local.status}>{progressError ?? "Открываем обучение…"}</Text>
-            {progressError && <Action label="Повторить загрузку прогресса" onPress={reloadProgress} />}
-          </>
+          <Text accessibilityLiveRegion="polite" style={local.status}>Открываем уроки…</Text>
         ) : (
           <View style={[styles.card, local.form]}>
             {step.kind === "account" ? (
@@ -180,14 +173,9 @@ export default function SignIn() {
           </View>
         )}
         {!resuming && (
-          step.kind === "account" && (from === "welcome" || yandex === "signed-in") ? (
-            <ActionLink href="/home" label="Продолжить обучение" />
-          ) : (
-            <Link href={from === "welcome" || starting ? "/welcome" : "/profile"}
-              style={[styles.link, local.back]}>
-              {from === "welcome" || starting ? "К приветствию" : "Вернуться в профиль"}
-            </Link>
-          )
+          <Link href={starting ? "/welcome" : "/profile"} style={[styles.link, local.back]}>
+            {starting ? "К приветствию" : "Вернуться в профиль"}
+          </Link>
         )}
       </View>
     </Screen>

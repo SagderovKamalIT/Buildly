@@ -54,8 +54,8 @@ export default function Profile() {
             <Text style={local.statLabel}>уроков пройдено</Text>
           </View>
         </View>
-        <Link href="/lessons" asChild>
-          <Pressable accessibilityRole="link" style={styles.card}>
+        <Link href={{ pathname: "/onboarding", params: { from: "plan" } }} asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel="Изменить план обучения" style={styles.card}>
             <Text style={local.name}>План обучения</Text>
             <View style={local.level}>
               <Image source={require("../../assets/javascript.png")} style={local.statIcon} />
