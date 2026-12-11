@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { maxQuestionLength, readExchanges } from "../client/src/assistant/context.ts";
 import { lessons } from "../client/src/learning/lessons.ts";
 
 const provider = process.env.BUILDLY_ASSISTANT_PROVIDER ?? "zveno";
@@ -40,7 +41,7 @@ async function parseRequest(request: IncomingMessage) {
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     const bytes = Buffer.from(chunk);
     length += bytes.length;
-    if (length > 8192) {
+    if (length > 16 * 1024) {
       request.resume();
       return null;
     }
@@ -50,12 +51,15 @@ async function parseRequest(request: IncomingMessage) {
     const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     if (!body || typeof body !== "object" || !("question" in body) || typeof body.question !== "string") return null;
     const question = body.question.trim();
-    if (!question || question.length > 1000) return null;
+    if (!question || question.length > maxQuestionLength) return null;
+    const previousTurns = "previousTurns" in body ? readExchanges(body.previousTurns) : [];
+    if (!previousTurns) return null;
     const lesson = "lessonId" in body ? lessons.find(item => item.id === body.lessonId) : undefined;
     const choice = "choice" in body && Number.isInteger(body.choice) && typeof body.choice === "number"
       ? lesson?.options[body.choice] : undefined;
     return {
       question,
+      previousTurns,
       lesson: lesson && { id: lesson.id, title: lesson.title, theory: lesson.theory, code: lesson.code, question: lesson.question },
       choice,
     };
@@ -126,8 +130,11 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
   active++;
   try {
     const data = await parseRequest(request);
-    if (!data) return send(response, 400, { error: "Введи вопрос длиной до 1000 символов." });
-    const input = JSON.stringify({ question: data.question, lesson: data.lesson, selectedAnswer: data.choice });
+    if (!data) return send(response, 400, { error: "Проверь вопрос и длину сообщения." });
+    const input = JSON.stringify({
+      question: data.question, lesson: data.lesson, selectedAnswer: data.choice,
+      ...(data.previousTurns.length > 0 && { previousTurns: data.previousTurns }),
+    });
     const result = await fetch(freeProvider?.url ?? "https://ai.api.cloud.yandex.net/v1/responses", {
       method: "POST",
       headers: {

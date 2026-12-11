@@ -90,6 +90,8 @@ API на 8788 доступен через Expo `http://localhost:8082/api/auth/m
 
 ## ИИ-ассистент
 
+В чате можно начать с готового вопроса, уточнить ответ или повторить запрос после ошибки. Поле ввода остаётся под лентой, а ответы отображают выделение и примеры кода. При переходе из урока сохраняется его контекст. Переписка доступна на открытом экране и сбрасывается при обновлении страницы.
+
 Для бесплатного пилота по умолчанию используется `BUILDLY_ASSISTANT_PROVIDER=zveno` и маршрут `openrouter/free`. Дополнительный бесплатный вариант — `openrouter` с `qwen/qwen3-coder:free`. Ключ для выбранного сервиса остаётся на сервере. Настройка FirstVDS и проверка живого ответа описаны в [DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 **Платный вариант по отдельному согласованию.** Для DeepSeek V4.1 Flash через Yandex AI Studio явно укажи `BUILDLY_ASSISTANT_PROVIDER=yandex`. Создай сервисный аккаунт с ролью `ai.languageModels.user` и API-ключ с областью `yc.ai.foundationModels.execute`. [Инструкция Yandex AI Studio](https://aistudio.yandex.ru/ru/docs/ai-studio/operations/generation/create-prompt).

@@ -41,7 +41,7 @@ async function assistantProxy(request, response, settingsPath = envPath) {
     let length = 0;
     for await (const chunk of request.iterator({ destroyOnReturn: false })) {
       length += chunk.length;
-      if (length > 8192) {
+      if (length > 16 * 1024) {
         request.resume();
         return json(response, 413, { error: "Запрос слишком длинный." });
       }

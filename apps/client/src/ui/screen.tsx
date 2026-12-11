@@ -14,12 +14,14 @@ const navigation = [
   { href: "/profile", name: "Профиль", image: require("../../assets/profile.png") },
 ] as const;
 
-export function Screen({ children, menu = true }: PropsWithChildren<{ menu?: boolean }>) {
+export function Screen({ children, menu = true, scroll = true }: PropsWithChildren<{ menu?: boolean; scroll?: boolean }>) {
   return (
     <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <View style={styles.content}>{children}</View>
-      </ScrollView>
+      {scroll ? (
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+          <View style={styles.content}>{children}</View>
+        </ScrollView>
+      ) : children}
       {menu && (
         <View style={styles.navigation}>
           {navigation.map(item => (

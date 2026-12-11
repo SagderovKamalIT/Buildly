@@ -31,6 +31,7 @@ for (const [provider, url, model, port] of providers) {
         assert.ok(!("correct" in context.lesson));
         assert.equal(context.selectedAnswer, "2");
         assert.equal(context.question, "Почему не 2?");
+        assert.deepEqual(context.previousTurns, [{ question: "Что такое let?", answer: "Объявляет переменную." }]);
         if (++calls > 1) return new Response(null, { status: 429 });
         return Response.json({ choices: [{ message: { content: "Проверь последнее присваивание." } }] });
       };
@@ -46,15 +47,18 @@ for (const [provider, url, model, port] of providers) {
     const exit = once(child, "exit");
     try {
       await Promise.race([once(child.stdout, "data"), exit.then(() => { throw new Error("Assistant did not start"); })]);
-      const post = (cookie?: string, source = origin) => fetch(`http://127.0.0.1:${port}/assistant`, {
+      const post = (cookie?: string, source = origin, previousTurns: unknown = [
+        { question: "Что такое let?", answer: "Объявляет переменную." },
+      ]) => fetch(`http://127.0.0.1:${port}/assistant`, {
         method: "POST",
         headers: { Origin: source, "Content-Type": "application/json", ...(cookie && { Cookie: cookie }) },
-        body: JSON.stringify({ question: "Почему не 2?", lessonId: "variables", choice: 0 }),
+        body: JSON.stringify({ question: "Почему не 2?", lessonId: "variables", choice: 0, previousTurns }),
       });
       assert.equal((await post("session=valid", "https://other.example")).status, 403);
       assert.equal((await post()).status, 401);
       assert.equal((await post("session=expired")).status, 401);
       assert.equal((await post("session=offline")).status, 503);
+      assert.equal((await post("session=valid", origin, [{ question: "x", answer: "x".repeat(401) }])).status, 400);
       const accepted = await post("session=valid");
       assert.equal(accepted.status, 200);
       assert.deepEqual(await accepted.json(), { answer: "Проверь последнее присваивание." });
