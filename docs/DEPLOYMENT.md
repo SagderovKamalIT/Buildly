@@ -128,7 +128,7 @@ POST-запросы отправляются с того же origin. На ло�
 
 ## Резервный ИИ на FirstVDS
 
-Исходный релиз API `83d17f9` установлен на FirstVDS и обновлён до `5f01a0a` в `/srv/buildly/assistant-releases/5f01a0a`. Override службы `buildly-assistant` переключает только помощника. Клиент, авторизация, PostgreSQL и Nginx остаются на прежних конфигурациях. Проверки после переключения подтвердили HTTPS 200 для `/assistant` и `/api/auth/me`, а также HTTPS 401 для анонимного POST в `/api/assistant`.
+Исходный релиз API `83d17f9` установлен на FirstVDS и обновлён до `b7b8f6c` в `/srv/buildly/assistant-releases/b7b8f6c`. Override службы `buildly-assistant` переключает только помощника. Клиент, авторизация, PostgreSQL и Nginx остаются на прежних конфигурациях. Проверки после переключения подтвердили HTTPS 200 для `/assistant` и `/api/auth/me`, а также HTTPS 401 для анонимного POST в `/api/assistant`.
 
 Для включения резерва создай ключ в [настройках OpenRouter](https://openrouter.ai/settings/keys). Маршрут [openrouter/free](https://openrouter.ai/openrouter/free) выбирает бесплатные модели. Через SSH или консоль FirstVDS открой `nano /etc/buildly/assistant.env` и добавь либо обнови строку `OPENROUTER_API_KEY=`, сохраняя остальные параметры. Сохрани файл через Ctrl+O, Enter и выйди через Ctrl+X. Перезапусти службу и повтори сквозную проверку из консоли VPS:
 
@@ -143,3 +143,5 @@ api=$(systemctl show -p WorkingDirectory --value buildly-auth)
 Проверка использует существующий служебный аккаунт `release-qa-…@buildly.invalid` и отзывает пятиминутную сессию после завершения. Признак живого ответа в HTTPS API под аккаунтом — `BUILDLY_ASSISTANT_MODEL_ANSWER_OK`. Метка `BUILDLY_ASSISTANT_COURSE_REPLY_OK` подтверждает ответ из учебных материалов при недоступности модели. При первой проверке получили `BUILDLY_ASSISTANT_QA_SESSION_OK`, `BUILDLY_ASSISTANT_GENERATION_FAILED HTTP_429` и `BUILDLY_ASSISTANT_COURSE_REPLY_OK`. На момент выкладки ключ OpenRouter отсутствовал.
 
 После добавления ключа тест с действующей сессией получил HTTP 502. Прямые запросы из FirstVDS показали HTTP 429 от ZvenoAI с исчерпанной бесплатной квотой и HTTP 403 `Access denied by security policy` от OpenRouter. После обновления AI06 доступность учебного ответа подтверждена через HTTPS под тестовым аккаунтом (`BUILDLY_ASSISTANT_COURSE_REPLY_OK`). Для подтверждения генерации повторить проверку после восстановления доступности бесплатного маршрута.
+
+Проверка релиза `b7b8f6c` через `/root/check-assistant-b7b8f6c.mjs` подтверждает три частых ответа с меткой курса и отдельно проверяет живую генерацию. `BUILDLY_ASSISTANT_COMMON_ANSWERS_OK` подтверждает учебные ответы, `BUILDLY_ASSISTANT_MODEL_ANSWER_OK` подтверждает генерацию. В первой проверке релиза генерация ещё вернула HTTP 502.
