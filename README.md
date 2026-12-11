@@ -1,5 +1,9 @@
 # Buildly
 
+**[Открыть Buildly](https://buildly-online.ru/)** — веб-приложение с аккаунтом, сохранением прогресса и ИИ-помощником.
+
+**[Попробовать демо на GitHub Pages](https://sagderovkamalit.github.io/Buildly/)** — уроки JavaScript для гостя. Прогресс хранится в браузере. Ссылка заработает после первой успешной публикации через GitHub Actions.
+
 Buildly — игровая платформа микрообучения цифровым и профессиональным навыкам. Пользователь учится через короткие практические занятия по 3–5 минут. В версии 0.1.0 доступен один курс по основам программирования на JavaScript из 29 уроков. Основы искусственного интеллекта, менеджмент и другие прикладные направления предусмотрены для будущих версий.
 
 Автор: Камал Сагдеров. Репозиторий: https://github.com/SagderovKamalIT/Buildly
@@ -64,11 +68,15 @@ npm run web -- --localhost
 
 ## GitHub Pages
 
-Ожидаемый адрес демонстрации после первого деплоя — [sagderovkamalit.github.io/Buildly/](https://sagderovkamalit.github.io/Buildly/). Workflow `.github/workflows/pages.yml` запускает проверки и собирает сайт после push в `feature/rid-mvp`. В GitHub в [Settings → Pages](https://github.com/SagderovKamalIT/Buildly/settings/pages) для **Source** нужно выбрать **GitHub Actions**. Если окружение `github-pages` ограничивает ветки, разреши в нём `feature/rid-mvp`.
+Workflow `Buildly Pages` из `.github/workflows/pages.yml` запускает тесты, собирает демо и публикует его после push в `feature/rid-mvp`. Источник публикации — **GitHub Actions**. Ветка `gh-pages` для этого способа не нужна.
 
-Для проверки артефакта на своей машине выполни `npm run build:pages` из `apps/client`. Результат находится в `dist/pages` и использует префикс `/Buildly`. Для обычного локального запуска используй `npm run web`.
+1. В [Settings → Pages](https://github.com/SagderovKamalIT/Buildly/settings/pages) выбери **Build and deployment → Source → GitHub Actions**.
+2. Если в [Settings → Environments](https://github.com/SagderovKamalIT/Buildly/settings/environments) для окружения `github-pages` ограничены ветки, добавь `feature/rid-mvp` в список разрешённых.
+3. Отправь рабочую ветку в GitHub и открой [Buildly Pages в Actions](https://github.com/SagderovKamalIT/Buildly/actions/workflows/pages.yml). После успешного шага **Deploy Pages** проверь главную и прямую ссылку на урок.
 
-GitHub Pages размещает статический клиент. Для помощника нужен отдельный HTTPS-шлюз с аутентификацией пользователей и серверной передачей кода Buildly. После развёртывания шлюза укажи его адрес в репозиторной переменной `BUILDLY_ASSISTANT_URL`. Клиент отправляет браузерные credentials, а шлюз разрешает origin `https://sagderovkamalit.github.io`. Ключ Яндекса и код Buildly хранятся на серверной стороне.
+Для локальной проверки выполни `npm run build:pages` из `apps/client`. Сборка находится в `dist/pages` и использует префикс `/Buildly`.
+
+GitHub Pages размещает гостевое демо. Для входа по почте, прогресса аккаунта и ИИ-помощника используй [buildly-online.ru](https://buildly-online.ru/). Домен `buildly-online.ru` подключён к FirstVDS. Демо использует отдельный адрес на `github.io`.
 
 ## Сервер и вход по почте
 
