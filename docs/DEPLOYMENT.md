@@ -125,3 +125,17 @@ POST-запросы отправляются с того же origin. На ло�
 Сценарий загружает архив клиента и API, сверяет SHA-256 и запускает штатное переключение служб и Nginx с откатом при сбое проверок. Этот релиз не добавляет миграций. После переключения отдельная проверка проходит через HTTPS с тестовым аккаунтом `@buildly.invalid` и двумя пятиминутными сессиями. Она проверяет отказ при одном ответе, неверном тесте и неверном коде, сохранение завершения после двух верных ответов, повтор без дублей и открытие следующего урока. Письма не отправляются. Проверка оставляет запись тестового аккаунта с результатами двух заданий.
 
 `BUILDLY_PROGRESS_HTTPS_READY` подтверждает переключение сайта и служб. `BUILDLY_ACCOUNT_PRACTICE_HTTPS_OK` подтверждает прохождение проверки аккаунта.
+
+## Резервный ИИ на FirstVDS
+
+Релиз API `83d17f9` установлен в `/srv/buildly/assistant-releases/83d17f9`. Override службы `buildly-assistant` переключает только помощника. Клиент, авторизация, PostgreSQL и Nginx остаются на прежних конфигурациях. Проверки после переключения подтвердили HTTPS 200 для `/assistant` и `/api/auth/me`, а также HTTPS 401 для анонимного POST в `/api/assistant`.
+
+Для включения резерва создай ключ в [настройках OpenRouter](https://openrouter.ai/settings/keys). Маршрут [openrouter/free](https://openrouter.ai/openrouter/free) выбирает бесплатные модели. Через SSH или консоль FirstVDS открой `nano /etc/buildly/assistant.env` и добавь либо обнови строку `OPENROUTER_API_KEY=`, сохраняя остальные параметры. Сохрани файл через Ctrl+O, Enter и выйди через Ctrl+X. Перезапусти службу и повтори сквозную проверку из консоли VPS:
+
+```bash
+systemctl restart buildly-assistant
+api=$(systemctl show -p WorkingDirectory --value buildly-auth)
+/usr/local/bin/node --env-file=/etc/buildly/auth.env /root/check-assistant-83d17f9.mjs "$api"
+```
+
+Проверка использует существующий служебный аккаунт `release-qa-…@buildly.invalid` и отзывает пятиминутную сессию после завершения. Признак живого ответа в HTTPS API под аккаунтом — `BUILDLY_ASSISTANT_MODEL_ANSWER_OK`. Метка `BUILDLY_ASSISTANT_COURSE_REPLY_OK` подтверждает ответ из учебных материалов при недоступности модели. При первой проверке получили `BUILDLY_ASSISTANT_QA_SESSION_OK`, `BUILDLY_ASSISTANT_GENERATION_FAILED HTTP_429` и `BUILDLY_ASSISTANT_COURSE_REPLY_OK`. На момент выкладки ключ OpenRouter отсутствовал.
