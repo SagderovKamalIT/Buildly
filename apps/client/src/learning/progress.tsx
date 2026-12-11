@@ -6,8 +6,9 @@ import { emailSignInAvailable, onSessionChange } from "../auth/client";
 import { readAccountProgress, submitAccountAttempt } from "./account-progress";
 import { readLearningProgress, recordCompletion, summarizeActivity } from "./activity";
 import type { LearningProgress } from "./activity";
-import { checkCodeExercise } from "./code-exercises";
-import { lessonXp } from "./lessons";
+import { checkLessonPractice } from "./code-exercises";
+import type { LessonPractice } from "./code-exercises";
+import { isLessonUnlocked, lessonXp } from "./lessons";
 import type { Lesson } from "./lessons";
 
 const storageKey = "buildly.progress.v1";
@@ -20,8 +21,7 @@ type Progress = {
   ready: boolean;
   error: string | null;
   reload: () => void;
-  submit: (lesson: Lesson, answer: number) => Promise<boolean>;
-  submitCode: (lesson: Lesson, source: string) => Promise<boolean>;
+  submitPractice: (lesson: Lesson, practice: LessonPractice) => Promise<boolean>;
 };
 
 const ProgressContext = createContext<Progress | null>(null);
@@ -68,21 +68,22 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     };
   }, [invalidate, reload]);
 
-  async function submitAttempt(lesson: Lesson, attempt: { answer: number } | { source: string }) {
+  async function submitPractice(lesson: Lesson, practice: LessonPractice) {
     const current = renderedVersion;
     if (!ready) throw new Error("Прогресс ещё загружается.");
     const update = queue.current.then(async () => {
       if (current !== version.current) throw new Error("Аккаунт изменился.");
       if (userId) {
-        const result = await submitAccountAttempt(userId, { lessonId: lesson.id, ...attempt });
+        const result = await submitAccountAttempt(userId, { lessonId: lesson.id, ...practice });
         if (current !== version.current) throw new Error("Аккаунт изменился.");
         if (result.correct) setProgress(result.progress);
         return result.correct;
       }
-      const correct = "answer" in attempt ? attempt.answer === lesson.correct : checkCodeExercise(lesson.id, attempt.source);
-      if (!correct) return false;
+      if (!checkLessonPractice(lesson, practice)) return false;
       const previous = readLearningProgress(await AsyncStorage.getItem(storageKey));
-      const next = recordCompletion(previous, lesson, lesson.correct);
+      if (current !== version.current) throw new Error("Аккаунт изменился.");
+      if (!isLessonUnlocked(lesson.id, previous.completed)) throw new Error("Сначала пройди предыдущие уроки модуля.");
+      const next = recordCompletion(previous, lesson, practice.answer);
       if (next !== previous) await AsyncStorage.setItem(storageKey, JSON.stringify(next));
       if (current !== version.current) throw new Error("Аккаунт изменился.");
       setProgress(next);
@@ -96,8 +97,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   return (
     <ProgressContext.Provider value={{
       completed, activity: summarizeActivity(days, today), xp: completed.length * lessonXp, ready, error, reload,
-      submit: (lesson, answer) => submitAttempt(lesson, { answer }),
-      submitCode: (lesson, source) => submitAttempt(lesson, { source }),
+      submitPractice,
     }}>
       {children}
     </ProgressContext.Provider>

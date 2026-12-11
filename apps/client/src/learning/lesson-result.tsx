@@ -10,9 +10,10 @@ import type { Lesson } from "./lessons";
 import { useProgress } from "./progress";
 
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const steps = ["Пример", "Тест", "Написание кода", "Разбор"] as const;
 
 export function LessonHeader({ lesson, step, sound }: {
-  lesson: Lesson; step: 1 | 2 | 3; sound?: { enabled: boolean; toggle: () => void };
+  lesson: Lesson; step: 1 | 2 | 3 | 4; sound?: { enabled: boolean; toggle: () => void };
 }) {
   const { activity } = useProgress();
   const number = lessons.indexOf(lesson) + 1;
@@ -29,10 +30,10 @@ export function LessonHeader({ lesson, step, sound }: {
           ? `${module.title} · ${module.steps.indexOf(lesson) + 1} из ${module.steps.length}`
           : `Урок ${number} из ${lessons.length}`}</Text>
         <View accessibilityRole="progressbar" accessibilityLabel="Шаг урока"
-          accessibilityValue={{ min: 0, max: 3, now: step }} aria-valuemin={0} aria-valuemax={3} aria-valuenow={step} style={local.track}>
-          {[1, 2, 3].map(segment => <View key={segment} style={[local.segment, segment <= step && local.fill]} />)}
+          accessibilityValue={{ min: 0, max: steps.length, now: step }} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={step} style={local.track}>
+          {steps.map((label, index) => <View key={label} style={[local.segment, index < step && local.fill]} />)}
         </View>
-        <Text style={styles.muted}>{step === 1 ? "Пример" : step === 2 ? "Практика" : "Разбор"}</Text>
+        <Text style={styles.muted}>{steps[step - 1]}</Text>
       </View>
       <View style={local.streak}>
         <Image source={require("../../assets/flame.png")} contentFit="contain" style={local.icon} />
@@ -52,11 +53,11 @@ export function LessonSuccess({ lesson, onContinue }: { lesson: Lesson; onContin
   return (
     <Screen>
       <View style={local.content}>
-        <LessonHeader lesson={lesson} step={3} />
+        <LessonHeader lesson={lesson} step={4} />
         <View style={local.celebration}>
           <LessonMascot mood="success" style={local.largeMascot} />
           <Text accessibilityRole="header" style={styles.title}>Отлично!</Text>
-          <Text style={local.body}>Ты решил задачу правильно</Text>
+          <Text style={local.body}>Тест и задание с кодом пройдены</Text>
         </View>
         <Action label="К объяснению" onPress={onContinue} />
       </View>
@@ -64,11 +65,11 @@ export function LessonSuccess({ lesson, onContinue }: { lesson: Lesson; onContin
   );
 }
 
-export function LessonResult({ lesson, onReview, solution = lesson.options[lesson.correct], explanation = lesson.explanation }: {
+export function LessonResult({ lesson, onReview, solution, explanation }: {
   lesson: Lesson;
   onReview: () => void;
-  solution?: string;
-  explanation?: string;
+  solution: string;
+  explanation: string;
 }) {
   const { completed, activity } = useProgress();
   const module = getLessonModule(lesson.id);
@@ -79,14 +80,19 @@ export function LessonResult({ lesson, onReview, solution = lesson.options[lesso
   return (
     <Screen>
       <View style={local.content}>
-        <LessonHeader lesson={lesson} step={3} />
+        <LessonHeader lesson={lesson} step={4} />
         <View style={local.resultArt}>
           <LessonMascot mood="review" style={local.smallMascot} />
-          <Text accessibilityRole="header" style={local.body}>Ты решил задачу правильно</Text>
+          <Text accessibilityRole="header" style={local.body}>Урок пройден</Text>
+        </View>
+        <View style={[styles.card, local.solution]}>
+          <Text style={local.heading}>Ответ в тесте</Text>
+          <Text style={local.body}>{lesson.options[lesson.correct]}</Text>
+          <Text style={local.body}>{lesson.explanation}</Text>
         </View>
         <View style={[styles.card, local.solution]}>
           <View style={local.row}>
-            <Text style={local.heading}>Твоё решение</Text>
+            <Text style={local.heading}>Твой код</Text>
             <View style={local.streak}>
               <Image source={require("../../assets/result-check.png")} contentFit="contain" style={local.check} />
               <Text style={local.correct}>Верно</Text>

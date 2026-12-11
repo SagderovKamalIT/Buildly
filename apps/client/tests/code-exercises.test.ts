@@ -2,10 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { lessons } from "../src/learning/lessons.ts";
-import { checkCodeExercise, getCodeExercise, maxCodeLength } from "../src/learning/code-exercises.ts";
+import { checkCodeExercise, checkLessonPractice, getCodeExercise, maxCodeLength } from "../src/learning/code-exercises.ts";
 
 test("every lesson has a coding exercise", () => {
   for (const lesson of lessons) assert.ok(getCodeExercise(lesson.id), lesson.id);
+});
+
+test("lesson practice requires both the correct quiz answer and valid code", () => {
+  const [lesson] = lessons;
+  const practice = { answer: lesson.correct, source: 'let name = "Buildly";' };
+  assert.equal(checkLessonPractice(lesson, practice), true);
+  assert.equal(checkLessonPractice(lesson, { ...practice, answer: -1 }), false);
+  assert.equal(checkLessonPractice(lesson, { ...practice, source: "let name = 0;" }), false);
 });
 
 test("each additional exercise accepts its intended code and rejects appended statements", () => {

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { getCodeExercise, maxCodeLength } from "../../learning/code-exercises";
+import type { CodeExercise } from "../../learning/code-exercises";
 import { LessonMascot } from "../../learning/lesson-mascot";
 import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson-result";
 import { useLessonSound } from "../../learning/lesson-sound";
@@ -12,7 +13,7 @@ import { useProgress } from "../../learning/progress";
 import { colors, radii, sizes, spacing } from "../../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../../ui/screen";
 
-type Stage = "example" | "practice" | "success" | "result";
+type Stage = "quiz" | "code" | "success" | "result";
 
 function CodeExample({ text }: { text: string }) {
   return (
@@ -25,28 +26,37 @@ function CodeExample({ text }: { text: string }) {
   );
 }
 
-function Exercise({ lesson }: { lesson: Lesson }) {
+function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise }) {
   const progress = useProgress();
   const sound = useLessonSound();
-  const [stage, setStage] = useState<Stage>("example");
+  const [stage, setStage] = useState<Stage>("quiz");
+  const [showExample, setShowExample] = useState(true);
   const [answer, setAnswer] = useState<number>();
   const [source, setSource] = useState("");
-  const [writingCode, setWritingCode] = useState(false);
-  const exercise = getCodeExercise(lesson.id);
-  const activeExercise = writingCode ? exercise : undefined;
-  const hasInput = activeExercise ? !!source.trim() : answer !== undefined;
+  const writingCode = stage === "code";
+  const hasInput = writingCode ? !!source.trim() : answer !== undefined;
   const [feedback, setFeedback] = useState<"incorrect" | "error">();
   const [hint, setHint] = useState(false);
   const [pending, setPending] = useState(false);
 
   async function check() {
-    if (!progress.ready || !hasInput || pending) return;
-    setPending(true);
+    if (!progress.ready || !hasInput || pending || answer === undefined) return;
     const audioReady = sound.prepare();
+    if (!writingCode) {
+      if (answer !== lesson.correct) {
+        void audioReady.then(() => sound.play("retry"));
+        setFeedback("incorrect");
+        return;
+      }
+      setFeedback(undefined);
+      setHint(false);
+      setStage("code");
+      return;
+    }
+
+    setPending(true);
     try {
-      const correct = activeExercise
-        ? await progress.submitCode(lesson, source)
-        : await progress.submit(lesson, answer ?? -1);
+      const correct = await progress.submitPractice(lesson, { answer, source });
       if (correct) {
         const finishesModule = lesson === getLessonModule(lesson.id)?.steps.at(-1) && !progress.completed.includes(lesson.id);
         void audioReady.then(() => sound.play(finishesModule ? "module" : "correct"));
@@ -62,8 +72,7 @@ function Exercise({ lesson }: { lesson: Lesson }) {
     }
   }
 
-  function reset() {
-    setAnswer(undefined);
+  function resetCode() {
     setSource("");
     setFeedback(undefined);
     setHint(false);
@@ -71,12 +80,13 @@ function Exercise({ lesson }: { lesson: Lesson }) {
 
   if (stage === "success") return <LessonSuccess lesson={lesson} onContinue={() => setStage("result")} />;
   if (stage === "result") {
-    return <LessonResult lesson={lesson} onReview={() => { reset(); setStage("example"); }}
-      solution={activeExercise ? [activeExercise.starter, source.trim()].filter(Boolean).join("\n") : undefined}
-      explanation={activeExercise?.explanation} />;
+    return <LessonResult lesson={lesson}
+      onReview={() => { setAnswer(undefined); resetCode(); setStage("quiz"); setShowExample(true); }}
+      solution={[exercise.starter, source.trim()].filter(Boolean).join("\n")}
+      explanation={exercise.explanation} />;
   }
 
-  if (stage === "example") {
+  if (showExample) {
     return (
       <Screen key="example">
         <View style={local.content}>
@@ -98,14 +108,14 @@ function Exercise({ lesson }: { lesson: Lesson }) {
               ))}
             </View>
           )}
-          <Action label="К заданию" onPress={() => setStage("practice")} />
+          <Action label={writingCode ? "К написанию кода" : "К тесту"} onPress={() => setShowExample(false)} />
         </View>
       </Screen>
     );
   }
 
   return (
-    <Screen key="practice" footer={(
+    <Screen key={stage} footer={(
       <View style={local.footer}>
         {feedback === "incorrect" && <Text accessibilityRole="alert" style={styles.body}>Пока неверно. Попробуй ещё раз.</Text>}
         {feedback === "error" && <Text accessibilityRole="alert" style={styles.body}>Не удалось сохранить ответ. Попробуй ещё раз.</Text>}
@@ -113,33 +123,19 @@ function Exercise({ lesson }: { lesson: Lesson }) {
       </View>
     )}>
       <View style={local.content}>
-        <LessonHeader lesson={lesson} step={2} sound={sound.available ? sound : undefined} />
-        {exercise && (
-          <View style={local.modes} accessibilityLabel="Режим задания">
-            {["Выбрать ответ", "Написать код"].map((label, index) => {
-              const selected = writingCode === (index === 1);
-              return (
-                <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected }}
-                  disabled={pending || selected}
-                  onPress={() => { reset(); setWritingCode(index === 1); }}
-                  style={[local.mode, selected && local.modeActive]}>
-                  <Text style={selected ? styles.actionLabel : styles.body}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-        <Text accessibilityRole="header" style={styles.subtitle}>{activeExercise?.title ?? lesson.question}</Text>
-        {activeExercise ? (
+        <LessonHeader lesson={lesson} step={writingCode ? 3 : 2} sound={sound.available ? sound : undefined} />
+        {writingCode && <Text style={styles.muted}>✓ Тест пройден</Text>}
+        <Text accessibilityRole="header" style={styles.subtitle}>{writingCode ? exercise.title : lesson.question}</Text>
+        {writingCode ? (
           <View style={[styles.card, local.panel]}>
-            <Text style={styles.body}>{activeExercise.instruction}</Text>
-            {!!activeExercise.starter && <Text selectable style={[styles.body, local.code]}>{activeExercise.starter}</Text>}
+            <Text style={styles.body}>{exercise.instruction}</Text>
+            {!!exercise.starter && <Text selectable style={[styles.body, local.code]}>{exercise.starter}</Text>}
             <TextInput accessibilityLabel="Твой код JavaScript" placeholder="Напиши свой код здесь…"
               placeholderTextColor={colors.textMuted} multiline autoCapitalize="none" autoCorrect={false}
               editable={!pending} value={source} maxLength={maxCodeLength}
               onChangeText={value => { setSource(value); setFeedback(undefined); }}
               style={[styles.card, styles.body, local.code, local.editor]} />
-            {!!source && <Pressable accessibilityRole="button" disabled={pending} onPress={reset} style={local.inlineAction}>
+            {!!source && <Pressable accessibilityRole="button" disabled={pending} onPress={resetCode} style={local.inlineAction}>
               <Text style={local.link}>Сбросить код</Text>
             </Pressable>}
           </View>
@@ -168,14 +164,15 @@ function Exercise({ lesson }: { lesson: Lesson }) {
               style={local.inlineAction}>
               <Text style={local.link}>{hint ? "Скрыть подсказку" : "Подсказка"}</Text>
             </Pressable>
-            {hint && <Text style={styles.body}>{activeExercise?.hint ?? lesson.hint}</Text>}
+            {hint && <Text style={styles.body}>{writingCode ? exercise.hint : lesson.hint}</Text>}
           </View>
         </View>
 
         {progress.error && <Text accessibilityRole="alert" style={styles.body}>{progress.error}</Text>}
         {progress.error && <Action label="Повторить загрузку прогресса" onPress={progress.reload} />}
         <View style={local.secondary}>
-          <Pressable accessibilityRole="button" onPress={() => setStage("example")} disabled={pending} style={local.inlineAction}>
+          <Pressable accessibilityRole="button" onPress={() => { setFeedback(undefined); setShowExample(true); }}
+            disabled={pending} style={local.inlineAction}>
             <Text style={local.link}>К примеру</Text>
           </Pressable>
           <Link href={{ pathname: "/assistant", params: {
@@ -214,7 +211,9 @@ export default function LessonRoute() {
       </Screen>
     );
   }
-  return <Exercise key={lesson.id} lesson={lesson} />;
+  const exercise = getCodeExercise(lesson.id);
+  if (!exercise) return <Screen><Text style={styles.title}>Практика пока недоступна</Text><ActionLink href="/lessons" label="К урокам" /></Screen>;
+  return <Exercise key={lesson.id} lesson={lesson} exercise={exercise} />;
 }
 
 const local = StyleSheet.create({
@@ -229,12 +228,6 @@ const local = StyleSheet.create({
     backgroundColor: colors.warmSurface, fontWeight: "700", textAlign: "center",
   },
   code: { color: colors.text, fontFamily: "monospace", borderRadius: radii.featureIcon, padding: 8 },
-  modes: { flexDirection: "row", gap: spacing.headerGap / 2 },
-  mode: {
-    flex: 1, minHeight: sizes.buttonHeight, alignItems: "center", justifyContent: "center",
-    borderWidth: 1, borderColor: colors.outline, borderRadius: radii.button, padding: 4,
-  },
-  modeActive: { backgroundColor: colors.warmSurface, borderColor: colors.primary },
   editor: { minHeight: 128, textAlignVertical: "top" },
   options: { gap: spacing.headerGap / 2 },
   option: { flexDirection: "row", alignItems: "center", minHeight: sizes.buttonHeight, backgroundColor: colors.surface },

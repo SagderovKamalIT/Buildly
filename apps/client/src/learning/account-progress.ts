@@ -1,6 +1,7 @@
 import type { LearningProgress } from "./activity";
+import type { LessonPractice } from "./code-exercises";
 
-type Attempt = { lessonId: string } & ({ answer: number } | { source: string });
+type Attempt = { lessonId: string } & LessonPractice;
 type Snapshot = { userId: string; progress: LearningProgress };
 type Result = { correct: false } | { correct: true; progress: LearningProgress };
 

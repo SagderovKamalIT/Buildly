@@ -1,4 +1,5 @@
 import { additionalTopics } from "./additional-topics.ts";
+import type { Lesson } from "./lessons.ts";
 
 export const maxCodeLength = 500;
 
@@ -121,4 +122,10 @@ export function getCodeExercise(lessonId: string) {
 
 export function checkCodeExercise(lessonId: string, source: string) {
   return source.length <= maxCodeLength && (getCodeExercise(lessonId)?.pattern.test(source) ?? false);
+}
+
+export type LessonPractice = { answer: number; source: string };
+
+export function checkLessonPractice(lesson: Lesson, { answer, source }: LessonPractice) {
+  return answer === lesson.correct && checkCodeExercise(lesson.id, source);
 }
