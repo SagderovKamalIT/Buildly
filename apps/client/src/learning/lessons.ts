@@ -8,20 +8,83 @@ export type Lesson = {
   correct: number;
   hint: string;
   explanation: string;
+  exampleCode?: string;
+  walkthrough?: readonly string[];
 };
 
-export const lessons: readonly Lesson[] = [
+export const variableLessons: readonly Lesson[] = [
   {
     id: "variables",
-    title: "Переменные",
-    theory: "let объявляет переменную, которой можно присвоить новое значение.",
+    title: "Знакомство с let",
+    theory: "Переменная связывает имя со значением. Вместо того чтобы записывать число в каждом месте программы, можно обратиться к нему по имени.",
+    exampleCode: "let level = 1;\nlevel = 2;\nconsole.log(level);",
     code: "let score = 2;\nscore = 5;\nconsole.log(score);",
     question: "Какое значение появится в консоли?",
     options: ["2", "5", "undefined", "Будет ошибка"],
     correct: 1,
     hint: "Посмотри на последнее присваивание перед вызовом console.log.",
     explanation: "Сначала score получает 2, затем присваивание заменяет значение на 5.",
+    walkthrough: [
+      "let level = 1 объявляет переменную level и задаёт ей начальное значение 1.",
+      "level = 2 меняет значение уже существующей переменной. Повторять let здесь не нужно.",
+    ],
   },
+  {
+    id: "variables-assignment",
+    title: "Меняем значение",
+    theory: "Присваивание вычисляет выражение справа от знака = и сохраняет результат в переменную слева.",
+    exampleCode: "let coins = 10;\ncoins = coins + 2;\nconsole.log(coins);",
+    code: "let points = 4;\npoints = points + 3;\nconsole.log(points);",
+    question: "Какое значение хранится в points после присваивания?",
+    options: ["4", "3", "7", "43"],
+    correct: 2,
+    hint: "Прочитай старое значение points, прибавь 3 и только потом замени старое значение.",
+    explanation: "Справа points ещё равно 4. Сумма 4 + 3 даёт 7, и именно 7 записывается в points.",
+    walkthrough: ["До присваивания coins равно 10.", "Правая часть вычисляется первой: 10 + 2 даёт 12. Затем переменная получает новое значение."],
+  },
+  {
+    id: "variables-const",
+    title: "Когда нужен const",
+    theory: "const объявляет переменную с начальным значением, которой нельзя присвоить другое значение. Используй const, если переприсваивание не понадобится.",
+    exampleCode: 'const city = "Казань";\ncity = "Уфа";',
+    code: 'const course = "JavaScript";\ncourse = "Python";\nconsole.log(course);',
+    question: "Что произойдёт при запуске примера?",
+    options: ['Выведется "JavaScript"', 'Выведется "Python"', "Будет ошибка при присваивании", "Переменная станет пустой"],
+    correct: 2,
+    hint: "Вторая строка пытается заменить значение course, объявленной через const.",
+    explanation: "После объявления через const переприсваивание запрещено, поэтому программа остановится до console.log.",
+    walkthrough: ["В первой строке city сразу получает начальное значение.", "Вторая строка вызывает ошибку. Если город должен меняться, подойдёт let."],
+  },
+  {
+    id: "variables-names",
+    title: "Имена переменных",
+    theory: "Имя должно подсказывать смысл значения. В JavaScript можно начать имя с буквы, знака _ или $. Цифры можно использовать после первого символа.",
+    exampleCode: "const age2 = 21;\nlet playerScore = 0;",
+    code: "let currentLevel = 1;",
+    question: "Какое из этих имён можно использовать для переменной?",
+    options: ["2score", "total-score", "totalScore", "let"],
+    correct: 2,
+    hint: "Ищи имя без начальной цифры и дефиса, которое не является ключевым словом JavaScript.",
+    explanation: "totalScore — допустимое имя, в котором два слова склеены в стиле camelCase. Дефис означает вычитание, а let зарезервировано.",
+    walkthrough: ["age2 допустимо, потому что цифра стоит после буквы.", "В playerScore новое слово начинается с заглавной буквы. JavaScript различает playerScore и playerscore."],
+  },
+  {
+    id: "variables-review",
+    title: "Практика с переменными",
+    theory: "Заранее реши, какие значения останутся прежними, а какие будут обновляться. Например, размер бонуса можно зафиксировать, а текущий счёт — менять.",
+    exampleCode: "const reward = 2;\nlet coins = 4;\ncoins = coins + reward;\nconsole.log(coins);",
+    code: "const bonus = 3;\nlet score = 2;\nscore = score + bonus;\nconsole.log(score);",
+    question: "Какие значения будут у score и bonus после обновления?",
+    options: ["score = 5, bonus = 3", "score = 2, bonus = 5", "score = 5, bonus = 5", "score = 2, bonus = 3"],
+    correct: 0,
+    hint: "Посмотри, какая переменная стоит слева от знака = в третьей строке.",
+    explanation: "score получает 2 + 3, то есть 5. bonus только читается и по-прежнему равен 3.",
+    walkthrough: ["reward — фиксированное значение, поэтому используем const.", "coins должен меняться, поэтому используем let. Выражение обновляет только coins."],
+  },
+];
+
+export const lessons: readonly Lesson[] = [
+  ...variableLessons,
   {
     id: "types",
     title: "Строки и числа",
@@ -113,6 +176,17 @@ export const lessons: readonly Lesson[] = [
 ];
 
 export const lessonXp = 20;
+
+const variableIds = variableLessons.map(lesson => lesson.id);
+
+export function getVariablePrerequisites(lessonId: string): readonly string[] {
+  const index = variableIds.findIndex(id => id === lessonId);
+  return index > 0 ? variableIds.slice(0, index) : [];
+}
+
+export function isLessonUnlocked(lessonId: string, completed: readonly string[]) {
+  return completed.includes(lessonId) || getVariablePrerequisites(lessonId).every(id => completed.includes(id));
+}
 
 export function findNextLesson(completed: readonly string[]) {
   return lessons.find(lesson => !completed.includes(lesson.id));

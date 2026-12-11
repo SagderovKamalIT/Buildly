@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { completeLesson, findNextLesson, lessons, lessonXp, readProgress } from "../src/learning/lessons.ts";
+import { completeLesson, findNextLesson, isLessonUnlocked, lessons, lessonXp, readProgress, variableLessons } from "../src/learning/lessons.ts";
 
-test("all nine lessons have valid correct answers and explanations", () => {
-  assert.equal(lessons.length, 9);
-  assert.equal(new Set(lessons.map(lesson => lesson.id)).size, 9);
+test("all thirteen lessons have unique IDs, valid correct answers and explanations", () => {
+  assert.equal(lessons.length, 13);
+  assert.equal(new Set(lessons.map(lesson => lesson.id)).size, lessons.length);
   for (const lesson of lessons) {
     assert.ok(lesson.options[lesson.correct]);
     assert.ok(lesson.explanation);
@@ -14,8 +14,25 @@ test("all nine lessons have valid correct answers and explanations", () => {
 
 test("resume chooses the first unfinished lesson, including out-of-order progress", () => {
   assert.equal(findNextLesson([])?.id, "variables");
-  assert.equal(findNextLesson(["operators", "variables"])?.id, "types");
+  assert.equal(findNextLesson(["operators", "variables"])?.id, "variables-assignment");
+  assert.equal(findNextLesson(variableLessons.map(lesson => lesson.id))?.id, "types");
   assert.equal(findNextLesson(lessons.map(lesson => lesson.id)), undefined);
+});
+
+test("the variables path unlocks in order and preserves old completions", () => {
+  const ids = variableLessons.map(lesson => lesson.id);
+  const legacy = readProgress('["variables","types"]');
+  assert.deepEqual(legacy, ["variables", "types"]);
+  assert.equal(ids.length, 5);
+  for (const [index, id] of ids.entries()) {
+    assert.ok(variableLessons[index].walkthrough?.length);
+    assert.ok(variableLessons[index].exampleCode);
+    assert.notEqual(variableLessons[index].exampleCode, variableLessons[index].code);
+    assert.ok(isLessonUnlocked(id, ids.slice(0, index)));
+    if (index > 0) assert.equal(isLessonUnlocked(id, ids.slice(0, index - 1)), false);
+  }
+  assert.ok(isLessonUnlocked("variables-assignment", legacy));
+  assert.ok(isLessonUnlocked("types", []));
 });
 
 test("wrong and repeated answers do not award XP", () => {

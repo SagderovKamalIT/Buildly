@@ -5,7 +5,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { getCodeExercise, maxCodeLength } from "../../learning/code-exercises";
 import { LessonMascot } from "../../learning/lesson-mascot";
 import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson-result";
-import { lessons } from "../../learning/lessons";
+import { useLessonSound } from "../../learning/lesson-sound";
+import { getVariablePrerequisites, isLessonUnlocked, lessons, variableLessons } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
 import { useProgress } from "../../learning/progress";
 import { colors, radii, sizes, spacing } from "../../theme/tokens";
@@ -26,6 +27,7 @@ function CodeExample({ text }: { text: string }) {
 
 function Exercise({ lesson }: { lesson: Lesson }) {
   const progress = useProgress();
+  const sound = useLessonSound();
   const [stage, setStage] = useState<Stage>("example");
   const [answer, setAnswer] = useState<number>();
   const [source, setSource] = useState("");
@@ -40,12 +42,19 @@ function Exercise({ lesson }: { lesson: Lesson }) {
   async function check() {
     if (!progress.ready || !hasInput || pending) return;
     setPending(true);
+    const audioReady = sound.prepare();
     try {
       const correct = activeExercise
         ? await progress.submitCode(lesson, source)
         : await progress.submit(lesson, answer ?? -1);
-      if (correct) setStage("success");
-      else setFeedback("incorrect");
+      if (correct) {
+        const finishesModule = lesson === variableLessons.at(-1) && !progress.completed.includes(lesson.id);
+        void audioReady.then(() => sound.play(finishesModule ? "module" : "correct"));
+        setStage("success");
+      } else {
+        void audioReady.then(() => sound.play("retry"));
+        setFeedback("incorrect");
+      }
     } catch {
       setFeedback("error");
     } finally {
@@ -71,13 +80,24 @@ function Exercise({ lesson }: { lesson: Lesson }) {
     return (
       <Screen key="example">
         <View style={local.content}>
-          <LessonHeader lesson={lesson} step={1} />
+          <LessonHeader lesson={lesson} step={1} sound={sound.available ? sound : undefined} />
           <View style={[styles.card, local.intro]}>
             <LessonMascot mood="ready" style={local.introMascot} />
             <Text accessibilityRole="header" style={[styles.title, local.center]}>{lesson.title}</Text>
             <Text style={[styles.body, local.center]}>{lesson.theory}</Text>
           </View>
-          <CodeExample text={lesson.code} />
+          <CodeExample text={lesson.exampleCode ?? lesson.code} />
+          {lesson.walkthrough && (
+            <View style={[styles.card, local.panel]}>
+              <Text style={styles.subtitle}>Как это работает</Text>
+              {lesson.walkthrough.map((note, index) => (
+                <View key={note} style={local.note}>
+                  <Text style={local.noteIndex}>{index + 1}</Text>
+                  <Text style={[styles.body, local.optionText]}>{note}</Text>
+                </View>
+              ))}
+            </View>
+          )}
           <Action label="К заданию" onPress={() => setStage("practice")} />
         </View>
       </Screen>
@@ -93,7 +113,7 @@ function Exercise({ lesson }: { lesson: Lesson }) {
       </View>
     )}>
       <View style={local.content}>
-        <LessonHeader lesson={lesson} step={2} />
+        <LessonHeader lesson={lesson} step={2} sound={sound.available ? sound : undefined} />
         {exercise && (
           <View style={local.modes} accessibilityLabel="Режим задания">
             {["Выбрать ответ", "Написать код"].map((label, index) => {
@@ -178,8 +198,22 @@ export function generateStaticParams() {
 
 export default function LessonRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { completed, ready, error, reload } = useProgress();
   const lesson = lessons.find(item => item.id === id);
   if (!lesson) return <Screen><Text style={styles.title}>Урок не найден</Text><ActionLink href="/lessons" label="К урокам" /></Screen>;
+  if (!isLessonUnlocked(lesson.id, completed)) {
+    const prerequisite = getVariablePrerequisites(lesson.id).find(item => !completed.includes(item));
+    const previous = variableLessons.find(item => item.id === prerequisite);
+    return (
+      <Screen>
+        <Text accessibilityRole="header" style={styles.title}>{lesson.title}</Text>
+        <Text style={styles.body}>{error ?? (!ready ? "Загружаем прогресс…" : `Сначала пройди урок «${previous?.title}».`)}</Text>
+        {!!error && <Action label="Повторить загрузку" onPress={reload} />}
+        {ready && previous && <ActionLink href={{ pathname: "/lesson/[id]", params: { id: previous.id } }} label="К доступному уроку" />}
+        <Link href="/lessons" style={local.link}>К карте уроков</Link>
+      </Screen>
+    );
+  }
   return <Exercise key={lesson.id} lesson={lesson} />;
 }
 
@@ -189,6 +223,11 @@ const local = StyleSheet.create({
   introMascot: { width: "65%", maxWidth: 167, aspectRatio: 167 / 134 },
   center: { textAlign: "center" },
   panel: { backgroundColor: colors.surface },
+  note: { flexDirection: "row", alignItems: "flex-start", gap: spacing.headerGap / 2 },
+  noteIndex: {
+    width: 23, lineHeight: 23, borderRadius: radii.featureIcon, color: colors.text,
+    backgroundColor: colors.warmSurface, fontWeight: "700", textAlign: "center",
+  },
   code: { color: colors.text, fontFamily: "monospace", borderRadius: radii.featureIcon, padding: 8 },
   modes: { flexDirection: "row", gap: spacing.headerGap / 2 },
   mode: {

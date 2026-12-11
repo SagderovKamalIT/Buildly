@@ -54,11 +54,16 @@ test("progress uses the session account and records only correct, supported atte
     assert.equal((await post({ answer: lesson.correct, source: "let x = 1;" })).status, 400);
     assert.deepEqual(await (await post({ answer: (lesson.correct + 1) % lesson.options.length })).json(), { correct: false });
     assert.deepEqual(await read(first), { completed: [], days: {} });
+    const assignment = lessons[1];
+    assert.equal((await post({ lessonId: assignment.id, answer: assignment.correct })).status, 409);
     const correct = { correct: true, progress: { completed: [lesson.id], days: {} } };
     assert.deepEqual(await (await post({ answer: lesson.correct })).json(), correct);
     assert.deepEqual(await (await post({ source: 'let name = "Buildly";' })).json(), correct);
     assert.deepEqual(await (await fetch(url, { headers: cookie(first) })).json(), { userId: first, progress: correct.progress });
     assert.deepEqual(await (await fetch(url, { headers: cookie(second) })).json(), { userId: second, progress: await read(second) });
+    const unlocked = await post({ lessonId: assignment.id, answer: assignment.correct });
+    assert.equal(unlocked.status, 200);
+    assert.deepEqual((await unlocked.json()).progress.completed, [lesson.id, assignment.id]);
   } finally {
     server.close();
     await once(server, "close");

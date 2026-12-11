@@ -5,15 +5,18 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii, spacing } from "../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../ui/screen";
 import { LessonMascot } from "./lesson-mascot";
-import { findNextLesson, lessons } from "./lessons";
+import { findNextLesson, lessons, variableLessons } from "./lessons";
 import type { Lesson } from "./lessons";
 import { useProgress } from "./progress";
 
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
-export function LessonHeader({ lesson, step }: { lesson: Lesson; step: 1 | 2 | 3 }) {
+export function LessonHeader({ lesson, step, sound }: {
+  lesson: Lesson; step: 1 | 2 | 3; sound?: { enabled: boolean; toggle: () => void };
+}) {
   const { activity } = useProgress();
   const number = lessons.indexOf(lesson) + 1;
+  const moduleNumber = variableLessons.indexOf(lesson) + 1;
   return (
     <View style={local.header}>
       <Link href="/lessons" asChild>
@@ -22,7 +25,9 @@ export function LessonHeader({ lesson, step }: { lesson: Lesson; step: 1 | 2 | 3
         </Pressable>
       </Link>
       <View style={local.lessonProgress}>
-        <Text style={local.heading}>Урок {number} из {lessons.length}</Text>
+        <Text style={local.heading}>{moduleNumber
+          ? `Переменные · ${moduleNumber} из ${variableLessons.length}`
+          : `Урок ${number} из ${lessons.length}`}</Text>
         <View accessibilityRole="progressbar" accessibilityLabel="Шаг урока"
           accessibilityValue={{ min: 0, max: 3, now: step }} aria-valuemin={0} aria-valuemax={3} aria-valuenow={step} style={local.track}>
           {[1, 2, 3].map(segment => <View key={segment} style={[local.segment, segment <= step && local.fill]} />)}
@@ -33,6 +38,12 @@ export function LessonHeader({ lesson, step }: { lesson: Lesson; step: 1 | 2 | 3
         <Image source={require("../../assets/flame.png")} contentFit="contain" style={local.icon} />
         <Text style={local.heading}>{activity.streak}</Text>
       </View>
+      {sound && (
+        <Pressable onPress={sound.toggle} accessibilityRole="switch" accessibilityState={{ checked: sound.enabled }}
+          accessibilityLabel="Звук урока" style={[local.sound, sound.enabled && local.soundOn]}>
+          <Text style={local.soundIcon}>{sound.enabled ? "♫" : "♪"}</Text>
+        </Pressable>
+      )}
     </View>
   );
 }
@@ -61,6 +72,7 @@ export function LessonResult({ lesson, onReview, solution = lesson.options[lesso
 }) {
   const { completed, activity } = useProgress();
   const next = findNextLesson(completed);
+  const moduleComplete = lesson === variableLessons.at(-1) && variableLessons.every(item => completed.includes(item.id));
 
   return (
     <Screen>
@@ -106,6 +118,7 @@ export function LessonResult({ lesson, onReview, solution = lesson.options[lesso
             ))}
           </View>
         </View>
+        {moduleComplete && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Модуль «Переменные» завершён!</Text>}
         {next ? <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }} label="Следующий урок" />
           : <>
             <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>
@@ -132,6 +145,9 @@ const local = StyleSheet.create({
   fill: { backgroundColor: colors.accent },
   streak: { flexDirection: "row", alignItems: "center", gap: 5 },
   icon: { width: 22, height: 22 },
+  sound: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: radii.button },
+  soundOn: { backgroundColor: colors.warmSurface },
+  soundIcon: { color: colors.text, fontSize: 22 },
   celebration: { minHeight: 300, gap: spacing.headerGap, alignItems: "center", justifyContent: "center" },
   largeMascot: { width: 232, height: 194 },
   resultArt: { alignItems: "center", gap: 8 },

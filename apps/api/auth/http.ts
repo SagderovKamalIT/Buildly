@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { getVariablePrerequisites, isLessonUnlocked } from "../../client/src/learning/lessons.ts";
 import { createCode, normalizeEmail } from "./credentials.ts";
 import { gradeAttempt } from "./progress.ts";
 import type { ProgressStore } from "./progress.ts";
@@ -78,6 +79,10 @@ export function createAuthHandler({ origin, store, sendCode, yandex, progress }:
           return send(response, 409, { error: "Аккаунт изменился. Обнови страницу." });
         }
         if (!attempt.correct) return send(response, 200, { correct: false });
+        if (getVariablePrerequisites(attempt.lessonId).length &&
+            !isLessonUnlocked(attempt.lessonId, (await progress.read(user.id)).completed)) {
+          return send(response, 409, { error: "Сначала пройди предыдущие уроки модуля." });
+        }
         return send(response, 200, { correct: true, progress: await progress.complete(user.id, attempt.lessonId) });
       }
 

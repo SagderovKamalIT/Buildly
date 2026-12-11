@@ -14,6 +14,20 @@ test("accepts a single let declaration with either quote style", () => {
   assert.ok(checkCodeExercise("variables", 'let name=\n"Buildly"'));
 });
 
+test("new variable lessons check each concept without executing submitted code", () => {
+  const cases = [
+    ["variables-assignment", "points = points + 3;", "points = 3;"],
+    ["variables-const", 'const course = "JavaScript";', 'let course = "JavaScript";'],
+    ["variables-names", "let totalScore = 0;", "let totalscore = 0;"],
+    ["variables-review", "score = bonus + score;", "bonus = score + bonus;"],
+  ];
+  for (const [id, valid, invalid] of cases) {
+    assert.ok(checkCodeExercise(id, valid));
+    assert.equal(checkCodeExercise(id, invalid), false);
+    assert.equal(checkCodeExercise(id, valid + " console.log(score);"), false);
+  }
+});
+
 test("rejects malformed or additional statements", () => {
   for (const invalid of [
     "", 'const name = "Buildly"', 'let username = "Buildly"', "let name = Buildly",

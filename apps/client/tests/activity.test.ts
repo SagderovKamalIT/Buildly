@@ -8,7 +8,9 @@ test("legacy progress is retained and repeats do not create activity", () => {
   const progress = readLearningProgress('["variables"]');
   assert.deepEqual(progress, { completed: ["variables"], days: {} });
   assert.equal(recordCompletion(progress, lessons[0], lessons[0].correct), progress);
-  const next = recordCompletion(progress, lessons[1], lessons[1].correct, new Date(2026, 11, 10, 12));
+  const types = lessons.find(lesson => lesson.id === "types");
+  assert.ok(types);
+  const next = recordCompletion(progress, types, types.correct, new Date(2026, 11, 10, 12));
   assert.deepEqual(readLearningProgress(JSON.stringify(next)), { completed: ["variables", "types"], days: { types: "2026-12-10" } });
 });
 
