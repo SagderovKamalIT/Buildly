@@ -4,10 +4,10 @@ import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native
 import { courseSections } from "../learning/course-path";
 import type { CourseSection, CourseTopic } from "../learning/course-path";
 import { LessonMascot } from "../learning/lesson-mascot";
-import { findNextLesson, isLessonUnlocked, lessons } from "../learning/lessons";
+import { findNextLesson, isLessonUnlocked } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Action, ActionLink, Screen, styles } from "../ui/screen";
+import { Action, Screen, styles } from "../ui/screen";
 
 type NodeState = "current" | "complete" | "open" | "locked";
 
@@ -134,7 +134,6 @@ function TrailSection({ section, index, completed, nextId, ready }: {
 export default function Lessons() {
   const { completed, activity, error, ready, reload } = useProgress();
   const next = findNextLesson(completed);
-  const count = lessons.filter(lesson => completed.includes(lesson.id)).length;
 
   return (
     <Screen>
@@ -145,29 +144,6 @@ export default function Lessons() {
             <Image source={require("../../assets/flame.png")} resizeMode="contain" style={local.flame} />
             <Text style={styles.actionLabel}>{activity.streak}</Text>
           </View>
-        </View>
-        <View style={[styles.card, local.hero]}>
-          <View style={local.heroRow}>
-            <View style={local.heroCopy}>
-              <View style={local.courseTitle}>
-                <Image accessible={false} source={require("../../assets/javascript.png")}
-                  resizeMode="contain" style={local.courseIcon} />
-                <Text accessibilityRole="header" style={local.heroTitle}>JavaScript</Text>
-              </View>
-              <Text style={styles.body}>{ready ? count + " из " + lessons.length + " уроков пройдено" : "Курс для начинающих"}</Text>
-              <View accessibilityRole="progressbar" accessibilityLabel="Прогресс курса"
-                accessibilityValue={{ min: 0, max: lessons.length, now: count }} aria-valuemin={0} aria-valuemax={lessons.length} aria-valuenow={count}
-                style={local.heroTrack}>
-                <View style={[local.heroFill, { width: (count / lessons.length * 100) + "%" }]} />
-              </View>
-            </View>
-            <Image accessible={false} source={require("../../assets/lesson-mascot.png")}
-              resizeMode="contain" style={local.heroMascot} />
-          </View>
-          {ready && (next ? (
-            <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
-              label={count ? "Продолжить" : "Начать обучение"} />
-          ) : <ActionLink href="/profile" label="Посмотреть прогресс" />)}
         </View>
         {error && (
           <>
@@ -192,18 +168,6 @@ const local = StyleSheet.create({
     borderRadius: radii.button, backgroundColor: colors.warmSurface,
   },
   flame: { width: 22, height: 24 },
-  hero: {
-    backgroundColor: colors.warmSurface, borderColor: colors.primary + "45",
-    borderRadius: radii.button * 2, gap: spacing.headerGap,
-  },
-  heroRow: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
-  heroCopy: { flex: 1, gap: spacing.headerGap / 2 },
-  courseTitle: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2, flexWrap: "wrap" },
-  courseIcon: { width: 26, height: 26 },
-  heroTitle: { ...styles.title, fontSize: 24 },
-  heroMascot: { width: "28%", maxWidth: 105, aspectRatio: 1.15 },
-  heroTrack: { height: 7, borderRadius: radii.featureIcon, overflow: "hidden", backgroundColor: colors.primary + "30" },
-  heroFill: { height: "100%", backgroundColor: colors.accent, borderRadius: radii.featureIcon },
   section: { gap: spacing.headerGap / 2 },
   sectionHeader: { flexDirection: "row", alignItems: "center", borderRadius: radii.button * 1.5 },
   sectionMarker: {
