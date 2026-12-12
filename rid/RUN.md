@@ -1,50 +1,65 @@
 # Запуск Buildly 0.1.0 из архива
 
-Архив `Buildly-0.1.0-code-only-b7b8f6c.zip` содержит исходники веб-версии Buildly из коммита `b7b8f6c`. Команды рассчитаны на Windows PowerShell, Node.js 24 LTS и npm. 29 уроков можно запустить без PostgreSQL и SMTP. Эти сервисы нужны для входа и синхронизации прогресса.
+Архив `Buildly-0.1.0-code-only-b7b8f6c.zip` содержит исходники веб-версии Buildly из коммита `b7b8f6c`. Инструкция подходит для Windows, macOS и Linux. Для запуска из исходников нужны Node.js 24, npm и браузер. На телефоне или планшете можно открыть [веб-версию Buildly](https://buildly-online.ru/); этот архив предназначен для запуска из исходников на компьютере. 29 уроков можно запустить без PostgreSQL и SMTP. Эти сервисы нужны для входа и синхронизации прогресса.
 
 ## 1. Распакуйте архив
 
-Распакуйте ZIP на диск D: и откройте PowerShell в папке `Buildly-0.1.0`, где видны каталоги `apps` и `scripts`. Если архив сохранён в папке комплекта, это можно сделать так:
+Распакуйте ZIP в любую папку, где у вас есть права записи. Откройте терминал в распакованной папке `Buildly-0.1.0`, где видны каталоги `apps` и `scripts`. На Windows используйте PowerShell, на macOS и Linux — Bash или Zsh. Все команды, если не указано иначе, выполняются из этой папки.
 
-```powershell
-Expand-Archive -LiteralPath 'D:\Development\Buildly-rid\Buildly-0.1.0-code-only-b7b8f6c.zip' -DestinationPath 'D:\Development\Buildly-run'
-Set-Location 'D:\Development\Buildly-run\Buildly-0.1.0'
-. .\scripts\dev-env.ps1
+```text
 node --version
 npm --version
 ```
 
-Скрипт настраивает временные файлы и кеши на D: для текущего окна. Выполняйте `. .\scripts\dev-env.ps1` в каждом новом окне из папки распакованного проекта.
-
 ## 2. Быстрый запуск уроков
 
-```powershell
+```text
 npm --prefix apps/client ci
+```
+
+Перед запуском включите гостевой режим в текущем терминале.
+
+**Windows PowerShell**
+
+```powershell
 $env:EXPO_PUBLIC_BUILDLY_STATIC_DEMO = '1'
+```
+
+**macOS и Linux (Bash или Zsh)**
+
+```bash
+export EXPO_PUBLIC_BUILDLY_STATIC_DEMO=1
+```
+
+Запустите Expo Web той же командой на любой из трёх платформ:
+
+```text
 npm --prefix apps/client run web -- --localhost --port 8082
 ```
 
 Откройте [http://localhost:8082](http://localhost:8082). В гостевом режиме доступны дорожка из 29 уроков JavaScript, тесты, задания с кодом и начисление XP. Прогресс хранится в браузере.
 
-Для статической сборки выполните `npm --prefix apps/client run build:web` в отдельном окне, где также задано `EXPO_PUBLIC_BUILDLY_STATIC_DEMO=1`. Файлы появятся в `apps/client/dist`. Для проверки через браузер используйте команду запуска выше.
+Для статической сборки выполните `npm --prefix apps/client run build:web` в терминале с тем же флагом гостевого режима. Если Expo ещё работает в этом окне, сначала остановите его через **Ctrl+C**. Файлы появятся в `apps/client/dist`. Для проверки через браузер используйте команду запуска выше.
 
 ## 3. Вход по почте и прогресс аккаунта
 
-Понадобятся PostgreSQL и SMTP. Ниже показан запуск PostgreSQL через Docker Compose v2. Перед стартом убедитесь, что хранилище Docker Desktop размещено на D:. Если у вас уже есть PostgreSQL на порту 5432, для новой копии используйте свободный порт или отдельные базы на существующем сервере.
+Понадобятся PostgreSQL и SMTP. Ниже показан запуск PostgreSQL через Docker Compose v2. Если PostgreSQL уже работает на 5432, для новой копии выберите свободный порт в `compose.yaml` и используйте его в строках подключения.
 
-1. В новом PowerShell из корня проекта примените настройки D: и создайте файлы конфигурации, если их ещё нет.
+1. В корне проекта создайте конфигурацию. При наличии рабочего файла сохраните его содержимое и перенесите в него нужные параметры из шаблона.
 
-   ```powershell
-   . .\scripts\dev-env.ps1
-   if (!(Test-Path .env)) { Copy-Item .env.example .env }
-   if (!(Test-Path apps/api/.env)) { Copy-Item apps/api/.env.example apps/api/.env }
-   if (!(Test-Path apps/api/.env.migrate)) { Copy-Item apps/api/.env.migrate.example apps/api/.env.migrate }
+   | Шаблон | Локальный файл |
+   |---|---|
+   | `.env.example` | `.env` |
+   | `apps/api/.env.example` | `apps/api/.env` |
+   | `apps/api/.env.migrate.example` | `apps/api/.env.migrate` |
+
+   ```text
    npm --prefix apps/api ci
    ```
 
 2. В корневом `.env` задайте разные пароли `BUILDLY_DB_PASSWORD` для администратора и `BUILDLY_DB_APP_PASSWORD` для API. Для каждого пароля, включая пароль роли прогресса на следующем шаге, можно один раз выполнить `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` и сохранить результат в соответствующем локальном файле. Запустите БД:
 
-   ```powershell
+   ```text
    docker compose up -d --wait postgres
    ```
 
@@ -56,7 +71,7 @@ npm --prefix apps/client run web -- --localhost --port 8082
    BUILDLY_PROGRESS_DB_PASSWORD=<новый-пароль-роли-прогресса-от-24-символов>
    ```
 
-   ```powershell
+   ```text
    npm --prefix apps/api run db:migrate
    npm --prefix apps/api run db:provision:progress
    npm --prefix apps/api run db:migrate:progress
@@ -81,18 +96,30 @@ npm --prefix apps/client run web -- --localhost --port 8082
 
    Укажите параметры SMTP своего сервиса, включая подтверждённый адрес отправителя. Проверьте соединение и оставьте API работать в этом окне:
 
-   ```powershell
+   ```text
    npm --prefix apps/api run check:smtp
    npm --prefix apps/api run start:auth
    ```
 
    Для проверки запуска API без почтового сервиса задайте `BUILDLY_SMTP_DISABLED_LOCAL=1`. В этом режиме коды по почте не отправляются.
 
-5. Остановите гостевой Expo через **Ctrl+C**. В другом PowerShell из корня проекта запустите клиент:
+5. Остановите гостевой Expo через **Ctrl+C**. Если снова используете то же окно, отключите гостевой режим.
+
+   **Windows PowerShell**
 
    ```powershell
-   . .\scripts\dev-env.ps1
    Remove-Item Env:EXPO_PUBLIC_BUILDLY_STATIC_DEMO -ErrorAction SilentlyContinue
+   ```
+
+   **macOS и Linux (Bash или Zsh)**
+
+   ```bash
+   unset EXPO_PUBLIC_BUILDLY_STATIC_DEMO
+   ```
+
+   Оставьте API в отдельном терминале и запустите клиент из корня проекта:
+
+   ```text
    npm --prefix apps/client run web -- --localhost --port 8082
    ```
 
@@ -114,10 +141,9 @@ OPENROUTER_API_KEY=
 
 Для генерации укажите хотя бы один ключ. С двумя ключами сервер может переключаться между бесплатными шлюзами. При пустых ключах можно проверить встроенный ответ на вопрос «Как работают массивы?». Пароли и ключи храните в локальных `.env`.
 
-В отдельном PowerShell из корня проекта запустите:
+В отдельном терминале из корня проекта запустите:
 
-```powershell
-. .\scripts\dev-env.ps1
+```text
 node --env-file=apps/api/.env apps/api/assistant.ts
 ```
 
@@ -127,7 +153,7 @@ node --env-file=apps/api/.env apps/api/assistant.ts
 
 После установки зависимостей клиента и API:
 
-```powershell
+```text
 npm --prefix apps/client run lint
 npm --prefix apps/client run typecheck
 npm --prefix apps/api run typecheck
