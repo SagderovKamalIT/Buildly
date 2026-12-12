@@ -145,3 +145,5 @@ api=$(systemctl show -p WorkingDirectory --value buildly-auth)
 После добавления ключа тест с действующей сессией получил HTTP 502. Прямые запросы из FirstVDS показали HTTP 429 от ZvenoAI с исчерпанной бесплатной квотой и HTTP 403 `Access denied by security policy` от OpenRouter. После обновления AI06 доступность учебного ответа подтверждена через HTTPS под тестовым аккаунтом (`BUILDLY_ASSISTANT_COURSE_REPLY_OK`). Для подтверждения генерации повторить проверку после восстановления доступности бесплатного маршрута.
 
 Проверка релиза `b7b8f6c` через `/root/check-assistant-b7b8f6c.mjs` подтверждает три частых ответа с меткой курса и отдельно проверяет живую генерацию. `BUILDLY_ASSISTANT_COMMON_ANSWERS_OK` подтверждает учебные ответы, `BUILDLY_ASSISTANT_MODEL_ANSWER_OK` подтверждает генерацию. В первой проверке релиза генерация ещё вернула HTTP 502.
+
+12 декабря 2026 года в 03:00:24 МСК повторная проверка после сброса квоты получила `BUILDLY_ASSISTANT_MODEL_ANSWER_OK` по HTTPS под QA-аккаунтом. Применённый релиз API — `b7b8f6c`.
