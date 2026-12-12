@@ -68,7 +68,7 @@ scp @sshOpts $archive root@92.63.100.15:/root/
 1. Разместить новый релиз с исходниками и Web-экспортом. Настроить симлинк `/srv/buildly/current` на этот релиз для службы помощника. Для HTTPS-сайта переключить корень приложения на новый Web-экспорт. Оставить существующий HTTP webroot ACME до согласованного изменения настроек продления.
 2. Создать приватный `/etc/buildly/assistant.env` с правами 0640 и доступом сервисной группы `buildly`. Основной вариант пилота — `BUILDLY_ASSISTANT_PROVIDER=zveno` и `ZVENOAI_API_KEY`. Для бесплатного Qwen указать `BUILDLY_ASSISTANT_PROVIDER=openrouter` и `OPENROUTER_API_KEY`. Для обоих указать `BUILDLY_ASSISTANT_REQUIRE_SESSION=1`, `BUILDLY_WEB_ORIGIN=https://buildly-online.ru` и `BUILDLY_API_PORT=8787`. Секреты остаются на VPS.
 3. Установить `deploy/buildly-assistant.service` в systemd, выполнить daemon-reload и запустить службу. Добавить точный маршрут `/api/assistant` в действующий HTTPS-блок Nginx по образцу из `deploy/nginx-buildly-firstvds.conf`. Проверить `nginx -t` перед reload.
-4. Убедиться, что анонимный POST получает 401, затем войти и задать вопрос по уроку. Проверить объяснение на русском, подсказку и поведение при лимите 429. Если ZvenoAI недоступен с VPS, можно вручную переключить конфигурацию на бесплатный Qwen в OpenRouter и перезапустить службу. Автоматического платного перехода нет.
+4. Убедиться, что анонимный POST получает 401, затем войти и задать вопрос по уроку. Проверить объяснение на русском, подсказку и поведение при лимите 429. Для автоматического переключения задай `ZVENOAI_API_KEY` и отдельный `OPENROUTER_API_KEY` в приватном `/etc/buildly/assistant.env` и перезапусти `buildly-assistant`. Оставь `BUILDLY_ASSISTANT_PROVIDER=zveno` для основного маршрута через ZvenoAI. Оба шлюза обращаются к `openrouter/free`, поэтому у них общая зависимость от пула моделей и есть внешние квоты. Проверь ответ через чат под аккаунтом. Срабатывание резерва и подстановку учебных материалов при отказе обоих шлюзов проверяй локальными тестами `node --test apps/api/assistant-free.test.ts`.
 
 ## Серверное хранение прогресса
 
@@ -125,3 +125,25 @@ POST-запросы отправляются с того же origin. На ло�
 Сценарий загружает архив клиента и API, сверяет SHA-256 и запускает штатное переключение служб и Nginx с откатом при сбое проверок. Этот релиз не добавляет миграций. После переключения отдельная проверка проходит через HTTPS с тестовым аккаунтом `@buildly.invalid` и двумя пятиминутными сессиями. Она проверяет отказ при одном ответе, неверном тесте и неверном коде, сохранение завершения после двух верных ответов, повтор без дублей и открытие следующего урока. Письма не отправляются. Проверка оставляет запись тестового аккаунта с результатами двух заданий.
 
 `BUILDLY_PROGRESS_HTTPS_READY` подтверждает переключение сайта и служб. `BUILDLY_ACCOUNT_PRACTICE_HTTPS_OK` подтверждает прохождение проверки аккаунта.
+
+## Резервный ИИ на FirstVDS
+
+Исходный релиз API `83d17f9` установлен на FirstVDS и обновлён до `b7b8f6c` в `/srv/buildly/assistant-releases/b7b8f6c`. Override службы `buildly-assistant` переключает только помощника. Клиент, авторизация, PostgreSQL и Nginx остаются на прежних конфигурациях. Проверки после переключения подтвердили HTTPS 200 для `/assistant` и `/api/auth/me`, а также HTTPS 401 для анонимного POST в `/api/assistant`.
+
+Для включения резерва создай ключ в [настройках OpenRouter](https://openrouter.ai/settings/keys). Маршрут [openrouter/free](https://openrouter.ai/openrouter/free) выбирает бесплатные модели. Через SSH или консоль FirstVDS открой `nano /etc/buildly/assistant.env` и добавь либо обнови строку `OPENROUTER_API_KEY=`, сохраняя остальные параметры. Сохрани файл через Ctrl+O, Enter и выйди через Ctrl+X. Перезапусти службу и повтори сквозную проверку из консоли VPS:
+
+```bash
+systemctl restart buildly-assistant
+curl --noproxy '*' -sS --retry 5 --retry-connrefused --retry-delay 1 --max-time 8 \
+  -o /dev/null http://127.0.0.1:8787/assistant
+api=$(systemctl show -p WorkingDirectory --value buildly-auth)
+/usr/local/bin/node --env-file=/etc/buildly/auth.env /root/check-assistant-83d17f9.mjs "$api"
+```
+
+Проверка использует существующий служебный аккаунт `release-qa-…@buildly.invalid` и отзывает пятиминутную сессию после завершения. Признак живого ответа в HTTPS API под аккаунтом — `BUILDLY_ASSISTANT_MODEL_ANSWER_OK`. Метка `BUILDLY_ASSISTANT_COURSE_REPLY_OK` подтверждает ответ из учебных материалов при недоступности модели. При первой проверке получили `BUILDLY_ASSISTANT_QA_SESSION_OK`, `BUILDLY_ASSISTANT_GENERATION_FAILED HTTP_429` и `BUILDLY_ASSISTANT_COURSE_REPLY_OK`. На момент выкладки ключ OpenRouter отсутствовал.
+
+После добавления ключа тест с действующей сессией получил HTTP 502. Прямые запросы из FirstVDS показали HTTP 429 от ZvenoAI с исчерпанной бесплатной квотой и HTTP 403 `Access denied by security policy` от OpenRouter. После обновления AI06 доступность учебного ответа подтверждена через HTTPS под тестовым аккаунтом (`BUILDLY_ASSISTANT_COURSE_REPLY_OK`). Для подтверждения генерации повторить проверку после восстановления доступности бесплатного маршрута.
+
+Проверка релиза `b7b8f6c` через `/root/check-assistant-b7b8f6c.mjs` подтверждает три частых ответа с меткой курса и отдельно проверяет живую генерацию. `BUILDLY_ASSISTANT_COMMON_ANSWERS_OK` подтверждает учебные ответы, `BUILDLY_ASSISTANT_MODEL_ANSWER_OK` подтверждает генерацию. В первой проверке релиза генерация ещё вернула HTTP 502.
+
+12 декабря 2026 года в 03:00:24 МСК повторная проверка после сброса квоты получила `BUILDLY_ASSISTANT_MODEL_ANSWER_OK` по HTTPS под QA-аккаунтом. Применённый релиз API — `b7b8f6c`.
