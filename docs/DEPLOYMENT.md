@@ -147,3 +147,13 @@ api=$(systemctl show -p WorkingDirectory --value buildly-auth)
 Проверка релиза `b7b8f6c` через `/root/check-assistant-b7b8f6c.mjs` подтверждает три частых ответа с меткой курса и отдельно проверяет живую генерацию. `BUILDLY_ASSISTANT_COMMON_ANSWERS_OK` подтверждает учебные ответы, `BUILDLY_ASSISTANT_MODEL_ANSWER_OK` подтверждает генерацию. В первой проверке релиза генерация ещё вернула HTTP 502.
 
 12 декабря 2026 года в 03:00:24 МСК повторная проверка после сброса квоты получила `BUILDLY_ASSISTANT_MODEL_ANSWER_OK` по HTTPS под QA-аккаунтом. Применённый релиз API — `b7b8f6c`.
+
+## Веб-релиз с подкастами f06c985
+
+Релиз от 22 декабря 2026 года доступен на `https://buildly-online.ru`. Статика размещена в `/srv/buildly/web-releases/f06c985/dist`. В Nginx обновлён корень HTTPS-сайта Buildly. Для повторной загрузки и проверки на рабочем компьютере проекта доступен сценарий:
+
+```powershell
+& 'D:\Development\Buildly\.expo\deploy\publish-firstvds-web-f06c985.ps1'
+```
+
+Сценарий проверяет SHA-256 копии, загружает архив и после переключения проверяет ответы через HTTPS. При сбое возвращается прежний корень сайта. На VPS проверки подтвердили 9 страниц `/audio-lesson/`, 12 MP3 с ответом на диапазон байтов HTTP 206, HTTP 200 для `/api/auth/me` и HTTP 401 для анонимного запроса к помощнику. Снаружи страница `/audio-lesson/variables` вернула 200. Внешний запрос к MP3 из рабочего окружения прервался на TLS. Маркер успешного запуска — `BUILDLY_WEB_READY`.
