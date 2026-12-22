@@ -5,7 +5,8 @@ import { LessonMascot } from "../../learning/lesson-mascot";
 import { LessonNarration } from "../../learning/lesson-narration";
 import { formatAudioTime, getLessonPodcast, lessonPodcasts } from "../../learning/lesson-podcasts";
 import type { LessonPodcast } from "../../learning/lesson-podcasts";
-import { getLessonModule } from "../../learning/lessons";
+import { getLessonModule, isLessonUnlocked } from "../../learning/lessons";
+import { useProgress } from "../../learning/progress";
 import { colors, sizes, spacing } from "../../theme/tokens";
 import { ActionLink, Screen, styles } from "../../ui/screen";
 
@@ -27,11 +28,13 @@ export function generateStaticParams() {
 
 export default function AudioLessonRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { completed } = useProgress();
   const podcast = id ? getLessonPodcast(id) : undefined;
   const topic = podcast && getLessonModule(podcast.id);
   if (!podcast || !topic) {
     return <Screen><Text style={styles.title}>Аудиоурок не найден</Text><ActionLink href="/lessons" label="К карте уроков" /></Screen>;
   }
+  const next = topic.steps.find(lesson => !completed.includes(lesson.id) && isLessonUnlocked(lesson.id, completed)) ?? topic.steps[0];
   return (
     <Screen>
       <View style={local.content}>
@@ -42,7 +45,7 @@ export default function AudioLessonRoute() {
         </View>
         <LessonNarration key={podcast.id} title="Подкаст с Билдли" timeline
           narration={{ source: sources[podcast.id], text: podcast.paragraphs.join("\n\n") }} />
-        <ActionLink href={{ pathname: "/lesson/[id]", params: { id: topic.steps[0].id } }} label="К практике по теме" />
+        <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }} label="К практике по теме" />
       </View>
     </Screen>
   );

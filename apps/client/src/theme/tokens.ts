@@ -16,6 +16,10 @@ export const colors = {
   textMuted: "#757472",
   border: "#f9f2ec",
   accent: "#b26bff",
+  codeSurface: "#282238",
+  codeEdge: "#53456c",
+  codeText: "#faf3ff",
+  codeMuted: "#cec0df",
 } as const;
 
 export const spacing = {

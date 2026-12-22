@@ -21,10 +21,10 @@ type Stage = "quiz" | "code" | "success" | "result";
 
 function CodeExample({ text }: { text: string }) {
   return (
-    <View style={[styles.card, local.panel]}>
-      <Text style={styles.muted}>JavaScript</Text>
+    <View style={[styles.card, local.codePanel]}>
+      <Text style={[styles.muted, local.languageLabel]}>JavaScript</Text>
       <ScrollView horizontal keyboardShouldPersistTaps="handled">
-        <Text selectable style={[styles.body, local.code]}>{text}</Text>
+        <Text selectable style={[styles.body, local.code, local.codeText]}>{text}</Text>
       </ScrollView>
     </View>
   );
@@ -151,12 +151,12 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
         {writingCode ? (
           <View style={[styles.card, local.panel]}>
             <Text style={styles.body}>{exercise.instruction}</Text>
-            {!!exercise.starter && <Text selectable style={[styles.body, local.code]}>{exercise.starter}</Text>}
+            {!!exercise.starter && <CodeExample text={exercise.starter} />}
             <TextInput accessibilityLabel="Твой код JavaScript" placeholder="Напиши свой код здесь…"
-              placeholderTextColor={colors.textMuted} multiline autoCapitalize="none" autoCorrect={false}
+              placeholderTextColor={colors.codeMuted} multiline autoCapitalize="none" autoCorrect={false}
               editable={!pending} value={source} maxLength={maxCodeLength}
               onChangeText={value => { setSource(value); setFeedback(undefined); }}
-              style={[styles.card, styles.body, local.code, local.editor]} />
+              style={[styles.card, styles.body, local.code, local.codeText, local.editor]} />
             {!!source && <Pressable accessibilityRole="button" disabled={pending} onPress={resetCode} style={local.inlineAction}>
               <Text style={local.link}>Сбросить код</Text>
             </Pressable>}
@@ -250,7 +250,10 @@ const local = StyleSheet.create({
     backgroundColor: colors.warmSurface, fontWeight: "700", textAlign: "center",
   },
   code: { color: colors.text, fontFamily: "monospace", borderRadius: radii.featureIcon, padding: 8 },
-  editor: { minHeight: 128, textAlignVertical: "top" },
+  codePanel: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge },
+  languageLabel: { color: colors.codeMuted, fontWeight: "700" },
+  codeText: { color: colors.codeText },
+  editor: { minHeight: 128, textAlignVertical: "top", backgroundColor: colors.codeSurface, borderColor: colors.codeEdge },
   options: { gap: spacing.headerGap / 2 },
   option: { flexDirection: "row", alignItems: "center", minHeight: sizes.buttonHeight, backgroundColor: colors.surface },
   optionText: { flexShrink: 1 },

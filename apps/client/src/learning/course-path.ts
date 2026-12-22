@@ -1,4 +1,11 @@
+import { getLessonPodcast } from "./lesson-podcasts.ts";
+import type { LessonPodcast } from "./lesson-podcasts.ts";
 import { lessonModules } from "./lessons.ts";
+import type { Lesson } from "./lessons.ts";
+
+export type CourseNode =
+  | { kind: "practice"; lesson: Lesson; glyph: string }
+  | { kind: "audio"; podcast: LessonPodcast };
 
 const sectionMetadata = [
   { title: "Переменные", description: "Объявляй и обновляй значения", ids: ["variables"] },
@@ -28,10 +35,14 @@ export const courseSections = sectionMetadata.map(({ title, description, ids }) 
   topics: ids.map(id => {
     const module = lessonModules.find(item => item.id === id);
     if (!module) throw new Error("Course path contains an unknown topic: " + id);
-    return {
-      id, title: module.title,
-      nodes: module.steps.map((lesson, index) => ({ lesson, glyph: glyphs[lesson.id] ?? String(index + 1) })),
-    };
+    const nodes: CourseNode[] = module.steps.map((lesson, index) => ({
+      kind: "practice",
+      lesson,
+      glyph: glyphs[lesson.id] ?? String(index + 1),
+    }));
+    const podcast = getLessonPodcast(id);
+    if (podcast) nodes.splice(1, 0, { kind: "audio", podcast });
+    return { id, title: module.title, nodes };
   }),
 }));
 

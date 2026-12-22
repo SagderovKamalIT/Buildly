@@ -33,13 +33,13 @@ export function LessonWarmup({ warmup, onContinue }: { warmup: Warmup; onContinu
         </View>
       </View>
       <View style={[styles.card, local.board]}>
-        <Text style={styles.muted}>JavaScript</Text>
+        <Text style={[styles.muted, local.languageLabel]}>JavaScript</Text>
         {warmup.lines.map((line, lineIndex) => (
           <View key={lineIndex} style={local.line}>
             <Text style={[local.code, local.number]} accessibilityElementsHidden importantForAccessibility="no">{lineIndex + 1}</Text>
             <View style={local.fragments}>
               {line.split(/\{(\d+)\}/).map((part, index) => {
-                if (index % 2 === 0) return part ? <Text style={local.code} key={index}>{part}</Text> : null;
+                if (index % 2 === 0) return part ? <Text style={[local.code, local.boardCode]} key={index}>{part}</Text> : null;
                 const slot = Number(part);
                 const selected = !correct && active === slot;
                 return (
@@ -93,9 +93,11 @@ const local = StyleSheet.create({
   coach: { backgroundColor: colors.warmSurface, flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
   mascot: { width: 58, height: 58 },
   coachText: { flex: 1, gap: 4 },
-  board: { backgroundColor: colors.surface, gap: 4 },
+  board: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge, gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 34 },
-  number: { color: colors.textMuted, width: 16 },
+  languageLabel: { color: colors.codeMuted, fontWeight: "700" },
+  boardCode: { color: colors.codeText },
+  number: { color: colors.codeMuted, width: 16 },
   fragments: { flex: 1, flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
   code: { color: colors.text, fontFamily: "monospace", fontSize: 14, lineHeight: 21 },
   slot: {
