@@ -12,8 +12,8 @@ import { useProgress } from "./progress";
 const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 const steps = ["Пример", "Тест", "Написание кода", "Разбор"] as const;
 
-export function LessonHeader({ lesson, step, sound }: {
-  lesson: Lesson; step: 1 | 2 | 3 | 4; sound?: { enabled: boolean; toggle: () => void };
+export function LessonHeader({ lesson, step, sound, stepLabel }: {
+  lesson: Lesson; step: 1 | 2 | 3 | 4; stepLabel?: string; sound?: { enabled: boolean; toggle: () => void };
 }) {
   const { activity } = useProgress();
   const number = lessons.indexOf(lesson) + 1;
@@ -33,7 +33,7 @@ export function LessonHeader({ lesson, step, sound }: {
           accessibilityValue={{ min: 0, max: steps.length, now: step }} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={step} style={local.track}>
           {steps.map((label, index) => <View key={label} style={[local.segment, index < step && local.fill]} />)}
         </View>
-        <Text style={styles.muted}>{steps[step - 1]}</Text>
+        <Text style={styles.muted}>{stepLabel ?? steps[step - 1]}</Text>
       </View>
       <View style={local.streak}>
         <Image source={require("../../assets/flame.png")} contentFit="contain" style={local.icon} />

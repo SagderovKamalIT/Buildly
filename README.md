@@ -57,6 +57,12 @@ npm --prefix apps/client run web -- --localhost --port 8082
 - `npm run ios` открывает приложение в iOS Simulator на macOS.
 - `npm run lint`, `npm run typecheck` и `npm run build:web` проверяют клиент и собирают статический сайт в `dist/`.
 
+## Игровые разминки и аудио
+
+В уроках «Знакомство с let», «Условия» и «Массивы» после примера доступна разминка «Собери код». Выбери фишки для пропусков, проверь сборку и посмотри ожидаемый вывод. Разминку можно пропустить. За зачёт урока по-прежнему отвечают основной тест и самостоятельное задание с кодом.
+
+На первом экране этих уроков доступно аудио от Билдли с паузой, продолжением, повтором и текстовой версией. Три MP3 поставляются с приложением. Для записи серии использованы оригинальные русские реплики Buildly и синтетический голос Piper Dmitri. Сценарии лежат в `apps/client/src/learning/lesson-narrations.ts`, файлы — в `apps/client/assets/lesson-audio/`. Для записи следующей серии сохрани единый голос и проверь произношение терминов перед выпуском. [Карточка голоса Piper Dmitri](https://huggingface.co/rhasspy/piper-voices/blob/main/ru/ru_RU/dmitri/medium/MODEL_CARD)
+
 ## GitHub Pages
 
 Workflow `Buildly Pages` из `.github/workflows/pages.yml` запускает тесты, собирает демо и публикует его после push в `feature/rid-mvp`. Источник публикации — **GitHub Actions**. Ветка `gh-pages` для этого способа не нужна.

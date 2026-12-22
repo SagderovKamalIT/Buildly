@@ -5,8 +5,12 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-
 import { getCodeExercise, maxCodeLength } from "../../learning/code-exercises";
 import type { CodeExercise } from "../../learning/code-exercises";
 import { LessonMascot } from "../../learning/lesson-mascot";
+import { LessonNarration } from "../../learning/lesson-narration";
+import { getLessonNarration } from "../../learning/lesson-narrations";
 import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson-result";
 import { useLessonSound } from "../../learning/lesson-sound";
+import { LessonWarmup } from "../../learning/lesson-warmup";
+import { getLessonWarmup } from "../../learning/lesson-warmups";
 import { getLessonModule, getLessonPrerequisites, isLessonUnlocked, lessons } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
 import { useProgress } from "../../learning/progress";
@@ -31,6 +35,10 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
   const sound = useLessonSound();
   const [stage, setStage] = useState<Stage>("quiz");
   const [showExample, setShowExample] = useState(true);
+  const [showWarmup, setShowWarmup] = useState(false);
+  const [warmupSeen, setWarmupSeen] = useState(false);
+  const warmup = getLessonWarmup(lesson.id);
+  const narration = getLessonNarration(lesson.id);
   const [answer, setAnswer] = useState<number>();
   const [source, setSource] = useState("");
   const writingCode = stage === "code";
@@ -81,11 +89,23 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
   if (stage === "success") return <LessonSuccess lesson={lesson} onContinue={() => setStage("result")} />;
   if (stage === "result") {
     return <LessonResult lesson={lesson}
-      onReview={() => { setAnswer(undefined); resetCode(); setStage("quiz"); setShowExample(true); }}
+      onReview={() => { setAnswer(undefined); resetCode(); setStage("quiz"); setShowExample(true); setWarmupSeen(false); }}
       solution={[exercise.starter, source.trim()].filter(Boolean).join("\n")}
       explanation={exercise.explanation} />;
   }
 
+  if (warmup && showWarmup) {
+    return (
+      <Screen key="warmup">
+        <View style={local.content}>
+          <LessonHeader lesson={lesson} step={1} stepLabel="Разминка" sound={sound.available ? sound : undefined} />
+          <LessonWarmup warmup={warmup} onContinue={() => { setShowWarmup(false); setWarmupSeen(true); }} />
+        </View>
+      </Screen>
+    );
+  }
+
+  const offerWarmup = warmup && !warmupSeen && !writingCode;
   if (showExample) {
     return (
       <Screen key="example">
@@ -96,6 +116,7 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
             <Text accessibilityRole="header" style={[styles.title, local.center]}>{lesson.title}</Text>
             <Text style={[styles.body, local.center]}>{lesson.theory}</Text>
           </View>
+          {narration && <LessonNarration narration={narration} />}
           <CodeExample text={lesson.exampleCode ?? lesson.code} />
           {lesson.walkthrough && (
             <View style={[styles.card, local.panel]}>
@@ -108,7 +129,8 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
               ))}
             </View>
           )}
-          <Action label={writingCode ? "К написанию кода" : "К тесту"} onPress={() => setShowExample(false)} />
+          <Action label={writingCode ? "К написанию кода" : offerWarmup ? "К разминке" : "К тесту"}
+            onPress={() => { setShowExample(false); if (offerWarmup) setShowWarmup(true); }} />
         </View>
       </Screen>
     );
