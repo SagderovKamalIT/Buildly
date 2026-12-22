@@ -4,6 +4,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native
 import { courseSections } from "../learning/course-path";
 import type { CourseSection, CourseTopic } from "../learning/course-path";
 import { LessonMascot } from "../learning/lesson-mascot";
+import { formatAudioTime, getLessonPodcast } from "../learning/lesson-podcasts";
 import { findNextLesson, isLessonUnlocked } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
@@ -97,13 +98,26 @@ function TrailSection({ section, index, completed, nextId, ready }: {
         <Text accessibilityLabel={ready ? "Пройдено " + count + " из " + nodes.length : undefined}
           style={local.sectionCount}>{ready ? count + " / " + nodes.length : "—"}</Text>
       </View>
-      {section.topics.map((topic, topicIndex) => (
-        <View key={topic.id}>
+      {section.topics.map((topic, topicIndex) => {
+        const podcast = getLessonPodcast(topic.id);
+        return <View key={topic.id}>
           {section.topics.length > 1 && <View style={local.topicHeading}>
             <View style={local.topicLine} />
             <Text accessibilityRole="header" style={local.topicTitle}>{topic.title}</Text>
             <View style={local.topicLine} />
           </View>}
+          {podcast && (
+            <Link href={{ pathname: "/audio-lesson/[id]", params: { id: podcast.id } }} asChild>
+              <Pressable accessibilityRole="link" accessibilityLabel={`Аудиоурок: ${topic.title} — ${podcast.title}`}
+                style={({ pressed }) => [styles.card, local.podcast, pressed && local.nodePressed]}>
+                <View style={local.podcastIcon} accessible={false}><Text style={styles.actionLabel}>▶</Text></View>
+                <View style={local.sectionHeading}>
+                  <Text style={styles.actionLabel}>{podcast.title}</Text>
+                  <Text style={styles.muted}>Аудиоурок · {formatAudioTime(podcast.durationSeconds)}</Text>
+                </View>
+              </Pressable>
+            </Link>
+          )}
           <View style={local.trail}>
             <View pointerEvents="none" style={local.trackLayer}>
               {topic.nodes.slice(0, -1).map(({ lesson }, position) => (
@@ -125,8 +139,8 @@ function TrailSection({ section, index, completed, nextId, ready }: {
               return <TrailNode key={id} node={node} state={state} offset={offsets[position % offsets.length]} accent={accent} />;
             })}
           </View>
-        </View>
-      ))}
+        </View>;
+      })}
     </View>
   );
 }
@@ -181,6 +195,9 @@ const local = StyleSheet.create({
     borderRadius: radii.featureIcon, paddingHorizontal: spacing.headerGap / 2, paddingVertical: 5,
   },
   topicHeading: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2, marginVertical: spacing.headerGap / 2 },
+  podcast: { flexDirection: "row", alignItems: "center", backgroundColor: colors.warmSurface },
+  podcastIcon: { width: sizes.featureIcon, height: sizes.featureIcon, alignItems: "center", justifyContent: "center",
+    borderRadius: radii.featureIcon, backgroundColor: colors.surface },
   topicTitle: { ...styles.actionLabel, flexShrink: 1, textAlign: "center" },
   topicLine: { flex: 1, height: 1, backgroundColor: colors.outline },
   trail: { position: "relative", paddingTop: spacing.headerGap },

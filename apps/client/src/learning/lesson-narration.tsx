@@ -6,15 +6,18 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, spacing } from "../theme/tokens";
 import { Action, styles } from "../ui/screen";
 import type { Narration } from "./lesson-narrations";
+import { formatAudioTime } from "./lesson-podcasts";
 
 const subscribeToClient = () => () => {};
 
-export function LessonNarration({ narration }: { narration: Narration }) {
+type NarrationProps = { narration: Narration; title?: string; timeline?: boolean };
+
+export function LessonNarration(props: NarrationProps) {
   const ready = useSyncExternalStore(subscribeToClient, () => true, () => false);
-  return ready ? <NarrationPlayer narration={narration} /> : null;
+  return ready ? <NarrationPlayer {...props} /> : null;
 }
 
-function NarrationPlayer({ narration }: { narration: Narration }) {
+function NarrationPlayer({ narration, title = "Аудио от Билдли", timeline = false }: NarrationProps) {
   const player = useAudioPlayer(narration.source);
   const status = useAudioPlayerStatus(player);
   const [transcript, setTranscript] = useState(false);
@@ -22,9 +25,11 @@ function NarrationPlayer({ narration }: { narration: Narration }) {
 
   useFocusEffect(useCallback(() => () => { player.pause(); }, [player]));
 
-  const finished = status.didJustFinish || (status.duration > 0 && status.currentTime >= status.duration);
+  const duration = Number.isFinite(status.duration) ? status.duration : 0;
+  const currentTime = Math.min(duration, status.currentTime || 0);
+  const finished = status.didJustFinish || (duration > 0 && currentTime >= duration);
   const label = status.playing ? "Пауза" : finished ? "Прослушать снова"
-    : status.currentTime > 0 ? "Продолжить" : "Послушать объяснение";
+    : currentTime > 0 ? "Продолжить" : timeline ? "Слушать подкаст" : "Послушать объяснение";
 
   async function toggle() {
     setError(false);
@@ -40,10 +45,40 @@ function NarrationPlayer({ narration }: { narration: Narration }) {
     }
   }
 
+  async function skip(offset: number) {
+    try {
+      await player.seekTo(Math.max(0, Math.min(duration, currentTime + offset)));
+    } catch {
+      setError(true);
+    }
+  }
+
   return (
     <View style={[styles.card, local.panel]}>
-      <Text style={styles.muted}>Аудио от Билдли</Text>
+      <Text style={styles.muted}>{title}</Text>
+      {timeline && duration > 0 && (
+        <>
+          <View style={local.track} accessibilityRole="progressbar" accessibilityLabel="Позиция воспроизведения"
+            accessibilityValue={{ min: 0, max: Math.round(duration), now: Math.round(currentTime) }}>
+            <View style={[local.fill, { width: `${currentTime / duration * 100}%` }]} />
+          </View>
+          <View style={local.times}>
+            <Text style={styles.muted}>{formatAudioTime(currentTime)}</Text>
+            <Text style={styles.muted}>{formatAudioTime(duration)}</Text>
+          </View>
+        </>
+      )}
       <Action label={label} onPress={() => void toggle()} />
+      {timeline && duration > 0 && (
+        <View style={local.times}>
+          <Pressable accessibilityRole="button" onPress={() => void skip(-10)} style={local.toggle}>
+            <Text style={local.link}>Назад на 10 с</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void skip(10)} style={local.toggle}>
+            <Text style={local.link}>Вперёд на 10 с</Text>
+          </Pressable>
+        </View>
+      )}
       {(error || status.playbackState === "failed") && (
         <Text accessibilityRole="alert" style={styles.body}>Аудио недоступно. Открой текст объяснения.</Text>
       )}
@@ -58,6 +93,9 @@ function NarrationPlayer({ narration }: { narration: Narration }) {
 
 const local = StyleSheet.create({
   panel: { backgroundColor: colors.surface, gap: spacing.headerGap / 2 },
+  track: { height: 5, borderRadius: 3, backgroundColor: colors.track, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: colors.accent },
+  times: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap" },
   toggle: { alignSelf: "flex-start", minHeight: 36, justifyContent: "center" },
   link: { ...styles.body, textDecorationLine: "underline" },
 });
