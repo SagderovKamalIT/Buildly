@@ -2,10 +2,10 @@ import type { Pool } from "pg";
 
 import type { LearningProgress } from "../../client/src/learning/activity.ts";
 import { checkLessonPractice, maxCodeLength } from "../../client/src/learning/code-exercises.ts";
-import { lessons } from "../../client/src/learning/lessons.ts";
+import { allLessons } from "../../client/src/learning/lessons.ts";
 
 export function gradeAttempt(body: object) {
-  const lesson = "lessonId" in body ? lessons.find(item => item.id === body.lessonId) : undefined;
+  const lesson = "lessonId" in body ? allLessons.find(item => item.id === body.lessonId) : undefined;
   if (!lesson || !("answer" in body) || !("source" in body)) return null;
   const { answer, source } = body;
   if (typeof answer !== "number" || !Number.isInteger(answer) || answer < 0 || answer >= lesson.options.length ||

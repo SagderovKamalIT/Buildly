@@ -3,16 +3,20 @@ import { useCallback, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { consumeCourseConfirmation } from "../learning/course-entry";
-import { findNextLesson } from "../learning/lessons";
+import { useActiveCourse } from "../learning/active-course";
+import { courseIcons } from "../learning/course-icons";
+import { countCourseLessons, courseCatalog, findNextLesson } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, spacing } from "../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../ui/screen";
 
 export default function Home() {
   const { completed, ready, error } = useProgress();
+  const active = useActiveCourse();
+  const course = courseCatalog[active.courseId];
   const router = useRouter();
   const [confirmation, setConfirmation] = useState(false);
-  const next = ready ? findNextLesson(completed) : undefined;
+  const next = ready && active.ready ? findNextLesson(completed, course.id) : undefined;
   useFocusEffect(useCallback(() => {
     let active = true;
     queueMicrotask(() => { if (active) setConfirmation(consumeCourseConfirmation()); });
@@ -24,18 +28,18 @@ export default function Home() {
       <View style={local.content}>
         <View style={local.hero}>
           <Text accessibilityRole="header" style={local.ready}>{confirmation ? "Готово!" : "Твой курс"}</Text>
-          <Text style={local.headline}>{confirmation ? "Ты готов начать путь\nв программировании" : "JavaScript для начинающих"}</Text>
+          <Text style={local.headline}>{confirmation ? "Ты готов начать путь\nв программировании" : course.title + " для начинающих"}</Text>
           {confirmation && <Text style={local.heroCopy}>Твой план обучения готов. Вперёд к знаниям!</Text>}
         </View>
         <Image source={require("../../assets/home-mascot.png")} resizeMode="contain"
-          accessibilityLabel="Персонаж Buildly изучает JavaScript" style={local.illustration} />
+          accessibilityLabel="Персонаж Buildly за ноутбуком" style={local.illustration} />
         <View style={local.card}>
           <Text style={local.heading}>{confirmation ? "Твой старт" : "План обучения"}</Text>
           <View style={local.row}>
-            <Image source={require("../../assets/javascript.png")} style={local.icon} />
+            <Image source={courseIcons[course.id]} style={local.icon} />
             <View>
               <Text style={local.caption}>Язык программирования</Text>
-              <Text style={local.value}>JavaScript</Text>
+              <Text style={local.value}>{course.title}</Text>
             </View>
           </View>
           <View style={local.divider} />
@@ -54,14 +58,14 @@ export default function Home() {
           <Action label="К урокам" onPress={() => router.replace("/lessons")} />
         ) : next ? (
           <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
-            label={completed.length ? "Продолжить обучение" : "Начать обучение"} />
-        ) : ready && (
+            label={countCourseLessons(completed, course.id) ? "Продолжить обучение" : "Начать обучение"} />
+        ) : ready && active.ready && (
           <>
-            <Text accessibilityLiveRegion="polite" style={styles.body}>Курс JavaScript завершён!</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.body}>Курс {course.title} завершён!</Text>
             <ActionLink href="/lessons" label="Повторить уроки" />
           </>
         )}
-        {!ready && !error && <Text style={styles.muted}>Загружаем прогресс…</Text>}
+        {(!ready || !active.ready) && !error && <Text style={styles.muted}>Загружаем прогресс…</Text>}
       </View>
     </Screen>
   );

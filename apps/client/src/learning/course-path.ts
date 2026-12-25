@@ -1,7 +1,7 @@
 import { getLessonPodcast } from "./lesson-podcasts.ts";
 import type { LessonPodcast } from "./lesson-podcasts.ts";
-import { lessonModules } from "./lessons.ts";
-import type { Lesson } from "./lessons.ts";
+import { courseCatalog, lessonModules } from "./lessons.ts";
+import type { CourseId, Lesson } from "./lessons.ts";
 
 export type CourseNode =
   | { kind: "practice"; lesson: Lesson; glyph: string }
@@ -48,3 +48,17 @@ export const courseSections = sectionMetadata.map(({ title, description, ids }) 
 
 export type CourseSection = typeof courseSections[number];
 export type CourseTopic = CourseSection["topics"][number];
+
+export function getCourseSections(id: CourseId): readonly CourseSection[] {
+  if (id === "javascript") return courseSections;
+  const course = courseCatalog[id];
+  return course.modules.map(module => ({
+    title: module.title,
+    description: "Начальный курс",
+    topics: [{
+      id: module.id,
+      title: module.title,
+      nodes: module.steps.map((lesson, index) => ({ kind: "practice", lesson, glyph: String(index + 1) })),
+    }],
+  }));
+}

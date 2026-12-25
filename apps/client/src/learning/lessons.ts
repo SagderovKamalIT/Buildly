@@ -1,4 +1,5 @@
 import { additionalTopics } from "./additional-topics.ts";
+import { pythonLessons, typescriptLessons } from "./additional-courses.ts";
 
 export type Lesson = {
   id: string;
@@ -190,8 +191,35 @@ export const lessonModules: readonly LessonModule[] = [
 
 export const lessons = lessonModules.flatMap(module => module.steps);
 
+export const courseCatalog = {
+  javascript: { id: "javascript", title: "JavaScript", modules: lessonModules, lessons },
+  python: {
+    id: "python", title: "Python",
+    modules: [{ id: "python-basics", title: "Основы Python", steps: pythonLessons }],
+    lessons: pythonLessons,
+  },
+  typescript: {
+    id: "typescript", title: "TypeScript",
+    modules: [{ id: "typescript-basics", title: "Основы TypeScript", steps: typescriptLessons }],
+    lessons: typescriptLessons,
+  },
+} as const;
+
+export type CourseId = keyof typeof courseCatalog;
+export const availableCourses = Object.values(courseCatalog);
+export const allLessons = availableCourses.flatMap<Lesson>(course => course.lessons);
+const allModules = availableCourses.flatMap<LessonModule>(course => course.modules);
+
+export function getCourse(id: string | null | undefined) {
+  return id && Object.hasOwn(courseCatalog, id) ? courseCatalog[id as CourseId] : undefined;
+}
+
+export function getLessonCourse(lessonId: string) {
+  return availableCourses.find(course => course.lessons.some(lesson => lesson.id === lessonId)) ?? courseCatalog.javascript;
+}
+
 export function getLessonModule(lessonId: string) {
-  return lessonModules.find(module => module.steps.some(lesson => lesson.id === lessonId));
+  return allModules.find(module => module.steps.some(lesson => lesson.id === lessonId));
 }
 
 export function getLessonPrerequisites(lessonId: string): readonly string[] {
@@ -204,8 +232,12 @@ export function isLessonUnlocked(lessonId: string, completed: readonly string[])
   return completed.includes(lessonId) || getLessonPrerequisites(lessonId).every(id => completed.includes(id));
 }
 
-export function findNextLesson(completed: readonly string[]) {
-  return lessons.find(lesson => !completed.includes(lesson.id));
+export function findNextLesson(completed: readonly string[], courseId: CourseId = "javascript") {
+  return courseCatalog[courseId].lessons.find(lesson => !completed.includes(lesson.id));
+}
+
+export function countCourseLessons(completed: readonly string[], courseId: CourseId) {
+  return courseCatalog[courseId].lessons.filter(lesson => completed.includes(lesson.id)).length;
 }
 
 export function completeLesson(completed: readonly string[], lesson: Lesson, answer: number) {
@@ -217,7 +249,7 @@ export function readProgress(value: string | null): readonly string[] {
   try {
     const parsed: unknown = JSON.parse(value ?? "[]");
     if (Array.isArray(parsed)) {
-      return lessons.filter(lesson => parsed.includes(lesson.id)).map(lesson => lesson.id);
+      return allLessons.filter(lesson => parsed.includes(lesson.id)).map(lesson => lesson.id);
     }
   } catch {
     return [];

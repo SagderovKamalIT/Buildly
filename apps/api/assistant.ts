@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { maxQuestionLength, readExchanges } from "../client/src/assistant/context.ts";
-import { lessons } from "../client/src/learning/lessons.ts";
+import { allLessons, getLessonCourse } from "../client/src/learning/lessons.ts";
 
 import { getCommonCourseReply, getCourseReply, requestFreeAnswer } from "./assistant-free.ts";
 
@@ -10,7 +10,7 @@ const provider = process.env.BUILDLY_ASSISTANT_PROVIDER ?? "zveno";
 const freeProvider = provider === "openrouter" || provider === "zveno" ? provider : undefined;
 const apiKey = process.env.YANDEX_API_KEY?.trim();
 const requireSession = process.env.BUILDLY_ASSISTANT_REQUIRE_SESSION === "1";
-const instructions = "Ты помощник курса JavaScript для новичков. Отвечай по-русски кратко. Объясняй ошибки и давай пошаговые подсказки. Отклоняй вопросы вне JavaScript. Не раскрывай правильный вариант полностью, если запрошена подсказка.";
+const instructions = "Ты помощник начальных курсов JavaScript, Python и TypeScript. Отвечай по-русски кратко, учитывай язык указанного урока. Объясняй ошибки и давай пошаговые подсказки. Отклоняй вопросы вне этих курсов. Не раскрывай правильный вариант полностью, если запрошена подсказка.";
 const folderId = process.env.YANDEX_FOLDER_ID?.trim();
 const model = process.env.YANDEX_MODEL?.trim() || "deepseek-v4.1-flash";
 const accessCode = process.env.BUILDLY_ASSISTANT_CODE;
@@ -51,13 +51,14 @@ async function parseRequest(request: IncomingMessage) {
     if (!question || question.length > maxQuestionLength) return null;
     const previousTurns = "previousTurns" in body ? readExchanges(body.previousTurns) : [];
     if (!previousTurns) return null;
-    const lesson = "lessonId" in body ? lessons.find(item => item.id === body.lessonId) : undefined;
+    const lesson = "lessonId" in body ? allLessons.find(item => item.id === body.lessonId) : undefined;
     const choice = "choice" in body && Number.isInteger(body.choice) && typeof body.choice === "number"
       ? lesson?.options[body.choice] : undefined;
     return {
       question,
       previousTurns,
-      lesson: lesson && { id: lesson.id, title: lesson.title, theory: lesson.theory, code: lesson.code, question: lesson.question },
+      lesson: lesson && { id: lesson.id, title: lesson.title, theory: lesson.theory, code: lesson.code, question: lesson.question,
+        language: getLessonCourse(lesson.id).title },
       choice,
     };
   } catch {
@@ -122,7 +123,8 @@ const server = createServer({ requestTimeout: 15_000, headersTimeout: 10_000 }, 
     const commonReply = getCommonCourseReply(data.question);
     if (commonReply) return send(response, 200, { answer: commonReply });
   }
-  const courseReply = freeProvider ? getCourseReply(data.question, data.lesson?.id) : null;
+  const courseReply = freeProvider && (!data.lesson || data.lesson.language === "JavaScript")
+    ? getCourseReply(data.question, data.lesson?.id) : null;
   if (!remaining || active >= 2) {
     if (courseReply) return send(response, 200, { answer: courseReply });
     return send(response, 429, { error: "Слишком много запросов. Попробуй чуть позже." });

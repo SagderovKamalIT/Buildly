@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { cancelCourseSelection, finishCourseSelection } from "../learning/course-entry";
+import { useActiveCourse } from "../learning/active-course";
+import { availableCourses } from "../learning/lessons";
 import { colors, radii, spacing } from "../theme/tokens";
 import { Action, Screen, styles } from "../ui/screen";
 
@@ -11,9 +13,9 @@ const languages = [
   { title: "JavaScript", image: require("../../assets/javascript.png") },
   { title: "Python", image: require("../../assets/python.png") },
   { title: "TypeScript", image: require("../../assets/typescript.png") },
-  { title: "Java", image: require("../../assets/java.png") },
-  { title: "C#", image: require("../../assets/csharp.png") },
-  { title: "Go", image: require("../../assets/go.png") },
+  { title: "Java", image: require("../../assets/java.png"), detail: "Пока недоступен" },
+  { title: "C#", image: require("../../assets/csharp.png"), detail: "Пока недоступен" },
+  { title: "Go", image: require("../../assets/go.png"), detail: "Пока недоступен" },
 ];
 
 const levels = [
@@ -50,9 +52,11 @@ export default function Onboarding() {
   const router = useRouter();
   const { from } = useLocalSearchParams<{ from?: string }>();
   const editingPlan = from === "plan";
-  const [language, setLanguage] = useState("JavaScript");
+  const active = useActiveCourse();
+  const [selectedLanguage, setLanguage] = useState<string>();
+  const language = selectedLanguage ?? availableCourses.find(course => course.id === active.courseId)?.title ?? "JavaScript";
   const [level, setLevel] = useState("Новичок");
-  const courseAvailable = language === "JavaScript" && level === "Новичок";
+  const course = level === "Новичок" ? availableCourses.find(option => option.title === language) : undefined;
 
   return (
     <Screen menu={false}>
@@ -75,7 +79,7 @@ export default function Onboarding() {
           <Options options={languages} selected={language} onSelect={setLanguage} />
           <View style={local.row}>
             <Image source={require("../../assets/onboarding-sparkles.png")} contentFit="contain" style={local.sparkle} />
-            <Text style={local.detail}>Сейчас доступен JavaScript для новичков.</Text>
+            <Text style={local.detail}>Для новичков доступны JavaScript, Python и TypeScript.</Text>
           </View>
         </View>
         <View style={local.section}>
@@ -89,15 +93,17 @@ export default function Onboarding() {
           <Image source={require("../../assets/star.png")} contentFit="contain" style={local.icon} />
           <View style={local.note}>
             <Text aria-live="polite" style={local.heading}>
-              {courseAvailable ? "Не переживай!" : `Выбрано: ${language} · ${level}`}
+              {course ? "Не переживай!" : `Выбрано: ${language} · ${level}`}
             </Text>
             <Text style={local.detail}>
-              {courseAvailable ? "Начни с основ и двигайся в своём темпе." : "Этот вариант пока недоступен. Можно пройти курс JavaScript для новичков."}
+              {course ? "Начни с основ и двигайся в своём темпе." : "Этот вариант пока недоступен. Можно выбрать один из начальных курсов выше."}
             </Text>
           </View>
         </View>
-        <Action label={courseAvailable ? editingPlan ? "Вернуться к урокам" : "Продолжить" : "Начать с JavaScript для новичков"}
-          onPress={() => {
+        {active.error && <Text accessibilityRole="alert" style={styles.muted}>{active.error}</Text>}
+        <Action label={editingPlan ? "К урокам" : "Продолжить"} disabled={!course || !active.ready || active.saving}
+          onPress={async () => {
+            if (!course || !await active.selectCourse(course.id)) return;
             if (editingPlan) cancelCourseSelection();
             router.replace(finishCourseSelection());
           }} />

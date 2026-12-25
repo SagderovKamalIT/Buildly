@@ -49,7 +49,7 @@ function PodcastLesson({ podcast, topic, nextId }: { podcast: LessonPodcast; top
     <Screen key={stage} menu={false}>
       <View style={local.content}>
         <View style={local.header}>
-          <Link href="/lessons" replace asChild>
+          <Link href={{ pathname: "/lessons", params: { course: "javascript" } }} replace asChild>
             <Pressable accessibilityRole="link" accessibilityLabel="К карте уроков" style={local.close}>
               <Text style={styles.subtitle}>×</Text>
             </Pressable>

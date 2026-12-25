@@ -1,10 +1,12 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { authRequest, emailSignInAvailable, onSessionChange } from "../auth/client";
 import type { Account } from "../auth/client";
-import { lessons } from "../learning/lessons";
+import { useActiveCourse } from "../learning/active-course";
+import { courseIcons } from "../learning/course-icons";
+import { countCourseLessons, courseCatalog, getCourse, lessonXp } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { ProfileIdentity } from "../profile/profile-identity";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
@@ -47,13 +49,17 @@ function useProfileSession() {
 }
 
 export default function Profile() {
-  const { completed, xp, ready, error, reload, userId } = useProgress();
+  const { completed, ready, error, reload, userId } = useProgress();
+  const active = useActiveCourse();
+  const { course: requestedCourse } = useLocalSearchParams<{ course?: string }>();
+  const course = getCourse(requestedCourse) ?? courseCatalog[active.courseId];
   const { session, retry } = useProfileSession();
   const account = session.kind === "ready" ? session.user : null;
   const matchingProgress = session.kind === "ready" && userId === (account?.id ?? null);
   const mismatch = session.kind === "ready" && ready && !matchingProgress;
-  const count = completed.length;
-  const percent = Math.round(count / lessons.length * 100);
+  const count = countCourseLessons(completed, course.id);
+  const total = course.lessons.length;
+  const percent = Math.round(count / total * 100);
 
   return (
     <Screen>
@@ -79,11 +85,11 @@ export default function Profile() {
           )}
         </View>
 
-        {session.kind === "ready" && (
+        {session.kind === "ready" && active.ready && (
           <View style={[styles.card, local.panel]}>
             <View style={local.course}>
-              <Image accessible={false} source={require("../../assets/javascript.png")} style={local.courseIcon} />
-              <Text accessibilityRole="header" style={styles.subtitle}>JavaScript</Text>
+              <Image accessible={false} source={courseIcons[course.id]} style={local.courseIcon} />
+              <Text accessibilityRole="header" style={styles.subtitle}>{course.title}</Text>
             </View>
             {error || mismatch ? (
               <>
@@ -93,11 +99,11 @@ export default function Profile() {
             ) : ready && matchingProgress ? (
               <>
                 <View style={local.metrics}>
-                  <Text style={styles.actionLabel}>Пройдено {count} из {lessons.length}</Text>
-                  <Text style={styles.muted}>{xp} XP</Text>
+                  <Text style={styles.actionLabel}>Пройдено {count} из {total}</Text>
+                  <Text style={styles.muted}>{count * lessonXp} XP</Text>
                 </View>
                 <View accessibilityRole="progressbar" accessibilityLabel="Прогресс курса"
-                  accessibilityValue={{ min: 0, max: lessons.length, now: count }} style={local.track}>
+                  accessibilityValue={{ min: 0, max: total, now: count }} style={local.track}>
                   <View style={[local.fill, { width: `${percent}%` }]} />
                 </View>
               </>

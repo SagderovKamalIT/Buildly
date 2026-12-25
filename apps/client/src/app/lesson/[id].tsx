@@ -11,7 +11,7 @@ import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson
 import { useLessonSound } from "../../learning/lesson-sound";
 import { LessonWarmup } from "../../learning/lesson-warmup";
 import { getLessonWarmup } from "../../learning/lesson-warmups";
-import { getLessonModule, getLessonPrerequisites, isLessonUnlocked, lessons } from "../../learning/lessons";
+import { allLessons, getLessonCourse, getLessonModule, getLessonPrerequisites, isLessonUnlocked } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
 import { useProgress } from "../../learning/progress";
 import { colors, radii, sizes, spacing } from "../../theme/tokens";
@@ -19,10 +19,10 @@ import { Action, ActionLink, Screen, styles } from "../../ui/screen";
 
 type Stage = "quiz" | "code" | "success" | "result";
 
-function CodeExample({ text }: { text: string }) {
+function CodeExample({ text, language }: { text: string; language: string }) {
   return (
     <View style={[styles.card, local.codePanel]}>
-      <Text style={[styles.muted, local.languageLabel]}>JavaScript</Text>
+      <Text style={[styles.muted, local.languageLabel]}>{language}</Text>
       <ScrollView horizontal keyboardShouldPersistTaps="handled">
         <Text selectable style={[styles.body, local.code, local.codeText]}>{text}</Text>
       </ScrollView>
@@ -31,6 +31,7 @@ function CodeExample({ text }: { text: string }) {
 }
 
 function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise }) {
+  const language = getLessonCourse(lesson.id).title;
   const progress = useProgress();
   const sound = useLessonSound();
   const [stage, setStage] = useState<Stage>("quiz");
@@ -117,7 +118,7 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
             <Text style={[styles.body, local.center]}>{lesson.theory}</Text>
           </View>
           {narration && <LessonNarration narration={narration} />}
-          <CodeExample text={lesson.exampleCode ?? lesson.code} />
+          <CodeExample text={lesson.exampleCode ?? lesson.code} language={language} />
           {lesson.walkthrough && (
             <View style={[styles.card, local.panel]}>
               <Text style={styles.subtitle}>Как это работает</Text>
@@ -151,8 +152,8 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
         {writingCode ? (
           <View style={[styles.card, local.panel]}>
             <Text style={styles.body}>{exercise.instruction}</Text>
-            {!!exercise.starter && <CodeExample text={exercise.starter} />}
-            <TextInput accessibilityLabel="Твой код JavaScript" placeholder="Напиши свой код здесь…"
+            {!!exercise.starter && <CodeExample text={exercise.starter} language={language} />}
+            <TextInput accessibilityLabel={`Твой код ${language}`} placeholder="Напиши свой код здесь…"
               placeholderTextColor={colors.codeMuted} multiline autoCapitalize="none" autoCorrect={false}
               editable={!pending} value={source} maxLength={maxCodeLength}
               onChangeText={value => { setSource(value); setFeedback(undefined); }}
@@ -163,7 +164,7 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
           </View>
         ) : (
           <>
-            <CodeExample text={lesson.code} />
+            <CodeExample text={lesson.code} language={language} />
             <View accessibilityRole="radiogroup" style={local.options}>
               {lesson.options.map((option, index) => (
                 <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: answer === index }}
@@ -212,24 +213,24 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
 }
 
 export function generateStaticParams() {
-  return lessons.map(({ id }) => ({ id }));
+  return allLessons.map(({ id }) => ({ id }));
 }
 
 export default function LessonRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { completed, ready, error, reload } = useProgress();
-  const lesson = lessons.find(item => item.id === id);
+  const lesson = allLessons.find(item => item.id === id);
   if (!lesson) return <Screen><Text style={styles.title}>Урок не найден</Text><ActionLink href="/lessons" label="К урокам" /></Screen>;
   if (!isLessonUnlocked(lesson.id, completed)) {
     const prerequisite = getLessonPrerequisites(lesson.id).find(item => !completed.includes(item));
-    const previous = lessons.find(item => item.id === prerequisite);
+    const previous = allLessons.find(item => item.id === prerequisite);
     return (
       <Screen>
         <Text accessibilityRole="header" style={styles.title}>{lesson.title}</Text>
         <Text style={styles.body}>{error ?? (!ready ? "Загружаем прогресс…" : `Сначала пройди урок «${previous?.title}».`)}</Text>
         {!!error && <Action label="Повторить загрузку" onPress={reload} />}
         {ready && previous && <ActionLink href={{ pathname: "/lesson/[id]", params: { id: previous.id } }} label="К доступному уроку" />}
-        <Link href="/lessons" style={local.link}>К карте уроков</Link>
+        <Link href={{ pathname: "/lessons", params: { course: getLessonCourse(lesson.id).id } }} style={local.link}>К карте уроков</Link>
       </Screen>
     );
   }

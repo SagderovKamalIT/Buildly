@@ -8,7 +8,7 @@ import {
 
 import { maxQuestionLength, recentExchanges } from "../assistant/context";
 import { AssistantReply } from "../assistant/reply";
-import { lessons } from "../learning/lessons";
+import { allLessons } from "../learning/lessons";
 import type { Lesson } from "../learning/lessons";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
 import { Screen, styles } from "../ui/screen";
@@ -26,7 +26,7 @@ type Turn = {
 
 export default function Assistant() {
   const { lesson, choice } = useLocalSearchParams<{ lesson?: string; choice?: string }>();
-  const currentLesson = lessons.find(item => item.id === lesson);
+  const currentLesson = allLessons.find(item => item.id === lesson);
   const selectedChoice = choice === undefined ? undefined : Number(choice);
   return <Chat key={JSON.stringify([currentLesson?.id, selectedChoice])} lesson={currentLesson} choice={selectedChoice} />;
 }
@@ -100,7 +100,7 @@ function Chat({ lesson, choice }: { lesson?: Lesson; choice?: number }) {
           <View style={local.avatar}><Image source={mascot} resizeMode="contain" style={local.avatarImage} /></View>
           <View style={local.heading}>
             <Text accessibilityRole="header" style={local.title}>ИИ-ассистент</Text>
-            <Text style={styles.muted}>{lesson ? "Урок · " + lesson.title : "Помощник по JavaScript"}</Text>
+            <Text style={styles.muted}>{lesson ? "Урок · " + lesson.title : "Помощник по программированию"}</Text>
           </View>
         </View>
 

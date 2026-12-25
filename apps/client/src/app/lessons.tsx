@@ -1,11 +1,12 @@
-import { Link } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
-import { courseSections } from "../learning/course-path";
+import { useActiveCourse } from "../learning/active-course";
+import { getCourseSections } from "../learning/course-path";
 import type { CourseNode, CourseSection } from "../learning/course-path";
 import { LessonMascot } from "../learning/lesson-mascot";
 import { formatAudioTime } from "../learning/lesson-podcasts";
-import { findNextLesson, isLessonUnlocked } from "../learning/lessons";
+import { availableCourses, findNextLesson, getCourse, isLessonUnlocked } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
 import { Action, Screen, styles } from "../ui/screen";
@@ -159,7 +160,11 @@ function TrailSection({ section, index, completed, nextId, ready }: {
 
 export default function Lessons() {
   const { completed, activity, error, ready, reload } = useProgress();
-  const next = findNextLesson(completed);
+  const { course } = useLocalSearchParams<{ course?: string }>();
+  const router = useRouter();
+  const active = useActiveCourse();
+  const displayedCourse = getCourse(course)?.id ?? active.courseId;
+  const next = findNextLesson(completed, displayedCourse);
 
   return (
     <Screen>
@@ -171,13 +176,27 @@ export default function Lessons() {
             <Text style={styles.actionLabel}>{activity.streak}</Text>
           </View>
         </View>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Курс" style={local.courseList}>
+          {availableCourses.map(option => (
+            <Pressable key={option.id} accessibilityRole="radio" accessibilityState={{ checked: option.id === displayedCourse }}
+              style={[styles.card, local.courseChoice, option.id === displayedCourse && local.courseSelected]}
+              disabled={!active.ready || active.saving}
+              onPress={async () => {
+                if (await active.selectCourse(option.id)) router.setParams({ course: option.id });
+              }}>
+              <Text style={local.courseLabel}>{option.title}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {active.error && <Text accessibilityRole="alert" style={styles.muted}>{active.error}</Text>}
         {error && (
           <>
             <Text accessibilityRole="alert" style={styles.muted}>{error}</Text>
             <Action label="Повторить загрузку" onPress={reload} />
           </>
         )}
-        {courseSections.map((section, index) => (
+        {!active.ready && <Text style={styles.muted}>Загружаем курс…</Text>}
+        {active.ready && getCourseSections(displayedCourse).map((section, index) => (
           <TrailSection key={section.title} section={section} index={index} completed={completed} nextId={next?.id} ready={ready} />
         ))}
       </View>
@@ -188,6 +207,11 @@ export default function Lessons() {
 const local = StyleSheet.create({
   map: { width: "100%", maxWidth: sizes.mobileFrameWidth + spacing.headerGap, alignSelf: "center", gap: spacing.headerGap * 1.25 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  courseList: { flexDirection: "row", flexWrap: "wrap", gap: spacing.headerGap / 2 },
+  courseChoice: { flex: 1, minHeight: sizes.buttonHeight, justifyContent: "center", paddingVertical: 0,
+    paddingHorizontal: spacing.headerGap / 4, borderColor: colors.outline },
+  courseLabel: { ...styles.actionLabel, fontSize: 13, textAlign: "center" },
+  courseSelected: { backgroundColor: colors.warmSurface, borderColor: colors.primary },
   streak: {
     flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 4,
     paddingHorizontal: spacing.headerGap / 2, paddingVertical: 5,
