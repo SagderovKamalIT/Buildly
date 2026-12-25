@@ -11,7 +11,7 @@ import { LessonHeader, LessonResult, LessonSuccess } from "../../learning/lesson
 import { useLessonSound } from "../../learning/lesson-sound";
 import { LessonWarmup } from "../../learning/lesson-warmup";
 import { getLessonWarmup } from "../../learning/lesson-warmups";
-import { allLessons, getLessonCourse, getLessonModule, getLessonPrerequisites, isLessonUnlocked } from "../../learning/lessons";
+import { allLessons, getLessonCourse, getLessonModule, getLessonPrerequisites, getLessonTrack, isLessonUnlocked } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
 import { useProgress } from "../../learning/progress";
 import { colors, radii, sizes, spacing } from "../../theme/tokens";
@@ -222,6 +222,7 @@ export default function LessonRoute() {
   const lesson = allLessons.find(item => item.id === id);
   if (!lesson) return <Screen><Text style={styles.title}>Урок не найден</Text><ActionLink href="/lessons" label="К урокам" /></Screen>;
   if (!isLessonUnlocked(lesson.id, completed)) {
+    const track = getLessonTrack(lesson.id);
     const prerequisite = getLessonPrerequisites(lesson.id).find(item => !completed.includes(item));
     const previous = allLessons.find(item => item.id === prerequisite);
     return (
@@ -230,7 +231,7 @@ export default function LessonRoute() {
         <Text style={styles.body}>{error ?? (!ready ? "Загружаем прогресс…" : `Сначала пройди урок «${previous?.title}».`)}</Text>
         {!!error && <Action label="Повторить загрузку" onPress={reload} />}
         {ready && previous && <ActionLink href={{ pathname: "/lesson/[id]", params: { id: previous.id } }} label="К доступному уроку" />}
-        <Link href={{ pathname: "/lessons", params: { course: getLessonCourse(lesson.id).id } }} style={local.link}>К карте уроков</Link>
+        <Link href={{ pathname: "/lessons", params: { course: track.courseId, level: track.level } }} style={local.link}>К карте уроков</Link>
       </Screen>
     );
   }

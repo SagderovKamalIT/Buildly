@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import { consumeCourseConfirmation } from "../learning/course-entry";
 import { useActiveCourse } from "../learning/active-course";
 import { courseIcons } from "../learning/course-icons";
+import { courseLevels } from "../learning/course-levels";
 import { countCourseLessons, courseCatalog, findNextLesson } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, spacing } from "../theme/tokens";
@@ -16,7 +17,7 @@ export default function Home() {
   const course = courseCatalog[active.courseId];
   const router = useRouter();
   const [confirmation, setConfirmation] = useState(false);
-  const next = ready && active.ready ? findNextLesson(completed, course.id) : undefined;
+  const next = ready && active.ready ? findNextLesson(completed, course.id, active.level) : undefined;
   useFocusEffect(useCallback(() => {
     let active = true;
     queueMicrotask(() => { if (active) setConfirmation(consumeCourseConfirmation()); });
@@ -28,7 +29,7 @@ export default function Home() {
       <View style={local.content}>
         <View style={local.hero}>
           <Text accessibilityRole="header" style={local.ready}>{confirmation ? "Готово!" : "Твой курс"}</Text>
-          <Text style={local.headline}>{confirmation ? "Ты готов начать путь\nв программировании" : course.title + " для начинающих"}</Text>
+          <Text style={local.headline}>{confirmation ? "Ты готов начать путь\nв программировании" : course.title}</Text>
           {confirmation && <Text style={local.heroCopy}>Твой план обучения готов. Вперёд к знаниям!</Text>}
         </View>
         <Image source={require("../../assets/home-mascot.png")} resizeMode="contain"
@@ -49,7 +50,7 @@ export default function Home() {
             </View>
             <View>
               <Text style={local.caption}>Уровень</Text>
-              <Text style={local.value}>Новичок</Text>
+              <Text style={local.value}>{courseLevels[active.level]}</Text>
             </View>
           </View>
         </View>
@@ -58,10 +59,10 @@ export default function Home() {
           <Action label="К урокам" onPress={() => router.replace("/lessons")} />
         ) : next ? (
           <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }}
-            label={countCourseLessons(completed, course.id) ? "Продолжить обучение" : "Начать обучение"} />
+            label={countCourseLessons(completed, course.id, active.level) ? "Продолжить обучение" : "Начать обучение"} />
         ) : ready && active.ready && (
           <>
-            <Text accessibilityLiveRegion="polite" style={styles.body}>Курс {course.title} завершён!</Text>
+            <Text accessibilityLiveRegion="polite" style={styles.body}>Уровень «{courseLevels[active.level]}» завершён!</Text>
             <ActionLink href="/lessons" label="Повторить уроки" />
           </>
         )}

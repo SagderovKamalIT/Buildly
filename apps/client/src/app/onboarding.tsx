@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { cancelCourseSelection, finishCourseSelection } from "../learning/course-entry";
 import { useActiveCourse } from "../learning/active-course";
 import { courseIcons } from "../learning/course-icons";
+import { courseLevels } from "../learning/course-levels";
 import { availableCourses, courseCatalog } from "../learning/lessons";
 import { colors, radii, spacing } from "../theme/tokens";
 import { Action, Screen, styles } from "../ui/screen";
@@ -13,10 +14,10 @@ import { Action, Screen, styles } from "../ui/screen";
 const languages = availableCourses.map(course => ({ title: course.title, image: courseIcons[course.id] }));
 
 const levels = [
-  { title: "Новичок", image: require("../../assets/level-beginner.svg"), detail: "Пишу код впервые или почти впервые" },
-  { title: "Средний", image: require("../../assets/level-intermediate.svg"), detail: "Знаю основы, хочу практиковаться" },
-  { title: "Продвинутый", image: require("../../assets/level-advanced.svg"), detail: "Уверенно пишу код, хочу расти дальше" },
-];
+  { id: "beginner", title: courseLevels.beginner, image: require("../../assets/level-beginner.svg"), detail: "Пишу код впервые или почти впервые" },
+  { id: "intermediate", title: courseLevels.intermediate, image: require("../../assets/level-intermediate.svg"), detail: "Знаю основы, хочу практиковаться" },
+  { id: "advanced", title: courseLevels.advanced, image: require("../../assets/level-advanced.svg"), detail: "Уверенно пишу код, хочу расти дальше" },
+] as const;
 
 type Option = { title: string; image: number; detail?: string };
 
@@ -49,8 +50,9 @@ export default function Onboarding() {
   const active = useActiveCourse();
   const [selectedLanguage, setLanguage] = useState<string>();
   const language = selectedLanguage ?? courseCatalog[active.courseId].title;
-  const [level, setLevel] = useState("Новичок");
-  const course = level === "Новичок" ? availableCourses.find(option => option.title === language) : undefined;
+  const [selectedLevel, setLevel] = useState<string>();
+  const level = levels.find(option => option.title === selectedLevel)?.id ?? active.level;
+  const course = availableCourses.find(option => option.title === language) ?? courseCatalog[active.courseId];
 
   return (
     <Screen menu={false}>
@@ -73,7 +75,7 @@ export default function Onboarding() {
           <Options options={languages} selected={language} onSelect={setLanguage} />
           <View style={local.row}>
             <Image source={require("../../assets/onboarding-sparkles.png")} contentFit="contain" style={local.sparkle} />
-            <Text style={local.detail}>Все языки доступны на уровне «Новичок».</Text>
+            <Text style={local.detail}>У каждого языка есть три уровня.</Text>
           </View>
         </View>
         <View style={local.section}>
@@ -81,23 +83,23 @@ export default function Onboarding() {
             <Image source={require("../../assets/onboarding-level.png")} contentFit="contain" style={local.sectionIcon} />
             <Text style={local.heading}>2. Укажи свой уровень</Text>
           </View>
-          <Options options={levels} selected={level} onSelect={setLevel} />
+          <Options options={levels} selected={courseLevels[level]} onSelect={setLevel} />
         </View>
         <View style={[styles.card, local.notice]}>
           <Image source={require("../../assets/star.png")} contentFit="contain" style={local.icon} />
           <View style={local.note}>
             <Text aria-live="polite" style={local.heading}>
-              {course ? "Не переживай!" : `Выбрано: ${language} · ${level}`}
+              {course.title} · {courseLevels[level]}
             </Text>
             <Text style={local.detail}>
-              {course ? "Начни с основ и двигайся в своём темпе." : "Этот вариант пока недоступен. Можно выбрать один из начальных курсов выше."}
+              Уровень можно изменить на экране «Уроки».
             </Text>
           </View>
         </View>
         {active.error && <Text accessibilityRole="alert" style={styles.muted}>{active.error}</Text>}
-        <Action label={editingPlan ? "К урокам" : "Продолжить"} disabled={!course || !active.ready || active.saving}
+        <Action label={editingPlan ? "К урокам" : "Продолжить"} disabled={!active.ready || active.saving}
           onPress={async () => {
-            if (!course || !await active.selectCourse(course.id)) return;
+            if (!await active.selectCourse(course.id, level)) return;
             if (editingPlan) cancelCourseSelection();
             router.replace(finishCourseSelection());
           }} />

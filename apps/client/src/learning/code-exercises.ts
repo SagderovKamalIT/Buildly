@@ -1,5 +1,6 @@
 import { additionalTopics } from "./additional-topics.ts";
 import { csharpLessons, goLessons, javaLessons, pythonLessons, typescriptLessons } from "./additional-courses.ts";
+import { higherLevels } from "./higher-levels.ts";
 import type { Lesson } from "./lessons.ts";
 
 export const maxCodeLength = 500;
@@ -13,8 +14,11 @@ export type CodeExercise = {
   starter?: string;
 };
 
+export type PracticeLesson = Lesson & { exercise: CodeExercise };
+
 const exercises: Partial<Record<string, CodeExercise>> = {
-  ...Object.fromEntries([...pythonLessons, ...typescriptLessons, ...javaLessons, ...csharpLessons, ...goLessons]
+  ...Object.fromEntries([...pythonLessons, ...typescriptLessons, ...javaLessons, ...csharpLessons, ...goLessons,
+    ...Object.values(higherLevels).flatMap(({ intermediate, advanced }) => [...intermediate.steps, ...advanced.steps])]
     .map(({ id, exercise }) => [id, exercise])),
   variables: {
     title: "Создай переменную",

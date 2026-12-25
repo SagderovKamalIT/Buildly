@@ -5,7 +5,8 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii, spacing } from "../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../ui/screen";
 import { LessonMascot } from "./lesson-mascot";
-import { findNextLesson, getLessonCourse, getLessonModule, isLessonUnlocked } from "./lessons";
+import { courseLevels } from "./course-levels";
+import { findNextLesson, getLessonTrack, getLessonModule, isLessonUnlocked } from "./lessons";
 import type { Lesson } from "./lessons";
 import { useProgress } from "./progress";
 
@@ -16,12 +17,11 @@ export function LessonHeader({ lesson, step, sound, stepLabel }: {
   lesson: Lesson; step: 1 | 2 | 3 | 4; stepLabel?: string; sound?: { enabled: boolean; toggle: () => void };
 }) {
   const { activity } = useProgress();
-  const course = getLessonCourse(lesson.id);
-  const number = course.lessons.findIndex(item => item.id === lesson.id) + 1;
+  const track = getLessonTrack(lesson.id);
   const module = getLessonModule(lesson.id);
   return (
     <View style={local.header}>
-      <Link href={{ pathname: "/lessons", params: { course: course.id } }} asChild>
+      <Link href={{ pathname: "/lessons", params: { course: track.courseId, level: track.level } }} asChild>
         <Pressable accessibilityRole="link" accessibilityLabel="К карте уроков" style={local.close}>
           <Text style={local.cross}>×</Text>
         </Pressable>
@@ -29,7 +29,7 @@ export function LessonHeader({ lesson, step, sound, stepLabel }: {
       <View style={local.lessonProgress}>
         <Text style={local.heading}>{module
           ? `${module.title} · ${module.steps.indexOf(lesson) + 1} из ${module.steps.length}`
-          : `Урок ${number} из ${course.lessons.length}`}</Text>
+          : lesson.title}</Text>
         <View accessibilityRole="progressbar" accessibilityLabel="Шаг урока"
           accessibilityValue={{ min: 0, max: steps.length, now: step }} aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={step} style={local.track}>
           {steps.map((label, index) => <View key={label} style={[local.segment, index < step && local.fill]} />)}
@@ -73,10 +73,10 @@ export function LessonResult({ lesson, onReview, solution, explanation }: {
   explanation: string;
 }) {
   const { completed, activity } = useProgress();
-  const course = getLessonCourse(lesson.id);
+  const track = getLessonTrack(lesson.id);
   const module = getLessonModule(lesson.id);
   const nextInModule = module?.steps.find(item => !completed.includes(item.id) && isLessonUnlocked(item.id, completed));
-  const next = nextInModule ?? findNextLesson(completed, course.id);
+  const next = nextInModule ?? findNextLesson(completed, track.courseId, track.level);
   const moduleComplete = lesson === module?.steps.at(-1) && module.steps.every(item => completed.includes(item.id));
 
   return (
@@ -128,11 +128,11 @@ export function LessonResult({ lesson, onReview, solution, explanation }: {
             ))}
           </View>
         </View>
-        {moduleComplete && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Модуль «{module.title}» завершён!</Text>}
+        {moduleComplete && next && <Text accessibilityLiveRegion="polite" style={styles.subtitle}>Модуль «{module.title}» завершён!</Text>}
         {next ? <ActionLink href={{ pathname: "/lesson/[id]", params: { id: next.id } }} label="Следующий урок" />
           : <>
-            <Text accessibilityLiveRegion="polite" style={styles.body}>Курс {course.title} завершён!</Text>
-            <ActionLink href={{ pathname: "/profile", params: { course: course.id } }} label="Посмотреть прогресс" />
+            <Text accessibilityLiveRegion="polite" style={styles.body}>Уровень «{courseLevels[track.level]}» завершён!</Text>
+            <ActionLink href={{ pathname: "/profile", params: { course: track.courseId, level: track.level } }} label="Посмотреть прогресс" />
           </>}
         <Pressable accessibilityRole="button" onPress={onReview} style={local.review}>
           <Text style={local.heading}>Вернуться к уроку</Text>

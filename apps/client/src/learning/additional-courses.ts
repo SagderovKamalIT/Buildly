@@ -1,7 +1,4 @@
-import type { CodeExercise } from "./code-exercises.ts";
-import type { Lesson } from "./lessons.ts";
-
-type PracticeLesson = Lesson & { exercise: CodeExercise };
+import type { PracticeLesson } from "./code-exercises.ts";
 
 export const pythonLessons: readonly PracticeLesson[] = [
   {

@@ -2,20 +2,20 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { PropsWithChildren } from "react";
 
-import { getCourse } from "./lessons";
+import { defaultCourseSelection, readCourseSelection } from "./lessons";
 import type { CourseId } from "./lessons";
+import type { CourseLevel, CourseSelection } from "./course-levels";
 
 const storageKey = "buildly.activeCourse.v1";
-const ActiveCourse = createContext<{
-  courseId: CourseId;
+const ActiveCourse = createContext<CourseSelection & {
   ready: boolean;
   saving: boolean;
   error: string | null;
-  selectCourse: (id: CourseId) => Promise<boolean>;
+  selectCourse: (id: CourseId, level: CourseLevel) => Promise<boolean>;
 } | null>(null);
 
 export function ActiveCourseProvider({ children }: PropsWithChildren) {
-  const [courseId, setCourseId] = useState<CourseId>("javascript");
+  const [selection, setSelection] = useState(defaultCourseSelection);
   const [ready, setReady] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,21 +24,22 @@ export function ActiveCourseProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let active = true;
     void AsyncStorage.getItem(storageKey).then(
-      stored => { if (active) setCourseId(getCourse(stored)?.id ?? "javascript"); },
+      stored => { if (active) setSelection(readCourseSelection(stored)); },
       () => { if (active) setError("Не удалось загрузить выбранный курс. Выбери его снова."); },
     ).finally(() => { if (active) setReady(true); });
     return () => { active = false; };
   }, []);
 
-  async function selectCourse(id: CourseId) {
+  async function selectCourse(courseId: CourseId, level: CourseLevel) {
     if (!ready || busy.current) return false;
-    if (courseId === id && !error) return true;
+    if (selection.courseId === courseId && selection.level === level && !error) return true;
     busy.current = true;
     setSaving(true);
     setError(null);
     try {
-      await AsyncStorage.setItem(storageKey, id);
-      setCourseId(id);
+      const next = { courseId, level };
+      await AsyncStorage.setItem(storageKey, JSON.stringify(next));
+      setSelection(next);
       return true;
     } catch {
       setError("Не удалось сохранить выбранный курс. Попробуй ещё раз.");
@@ -49,7 +50,7 @@ export function ActiveCourseProvider({ children }: PropsWithChildren) {
     }
   }
 
-  return <ActiveCourse.Provider value={{ courseId, ready, saving, error, selectCourse }}>{children}</ActiveCourse.Provider>;
+  return <ActiveCourse.Provider value={{ ...selection, ready, saving, error, selectCourse }}>{children}</ActiveCourse.Provider>;
 }
 
 export function useActiveCourse() {

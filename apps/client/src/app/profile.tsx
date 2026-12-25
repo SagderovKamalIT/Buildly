@@ -6,7 +6,8 @@ import { authRequest, emailSignInAvailable, onSessionChange } from "../auth/clie
 import type { Account } from "../auth/client";
 import { useActiveCourse } from "../learning/active-course";
 import { courseIcons } from "../learning/course-icons";
-import { countCourseLessons, courseCatalog, getCourse, lessonXp } from "../learning/lessons";
+import { courseLevels } from "../learning/course-levels";
+import { countCourseLessons, courseCatalog, getCourseLessonCount, lessonXp, resolveCourseSelection } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { ProfileIdentity } from "../profile/profile-identity";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
@@ -51,14 +52,15 @@ function useProfileSession() {
 export default function Profile() {
   const { completed, ready, error, reload, userId } = useProgress();
   const active = useActiveCourse();
-  const { course: requestedCourse } = useLocalSearchParams<{ course?: string }>();
-  const course = getCourse(requestedCourse) ?? courseCatalog[active.courseId];
+  const { course: requestedCourse, level } = useLocalSearchParams<{ course?: string; level?: string }>();
+  const selected = resolveCourseSelection(requestedCourse, level, active);
+  const course = courseCatalog[selected.courseId];
   const { session, retry } = useProfileSession();
   const account = session.kind === "ready" ? session.user : null;
   const matchingProgress = session.kind === "ready" && userId === (account?.id ?? null);
   const mismatch = session.kind === "ready" && ready && !matchingProgress;
-  const count = countCourseLessons(completed, course.id);
-  const total = course.lessons.length;
+  const count = countCourseLessons(completed, course.id, selected.level);
+  const total = getCourseLessonCount(course.id, selected.level);
   const percent = Math.round(count / total * 100);
 
   return (
@@ -91,6 +93,7 @@ export default function Profile() {
               <Image accessible={false} source={courseIcons[course.id]} style={local.courseIcon} />
               <Text accessibilityRole="header" style={styles.subtitle}>{course.title}</Text>
             </View>
+            <Text style={styles.muted}>{courseLevels[selected.level]}</Text>
             {error || mismatch ? (
               <>
                 <Text accessibilityRole="alert" style={styles.body}>{error ?? "Прогресс аккаунта требует обновления."}</Text>

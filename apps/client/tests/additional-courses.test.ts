@@ -27,7 +27,7 @@ const samples = {
 
 test("additional courses have independent paths, prerequisites and progress", () => {
   assert.equal(availableCourses.length, 6);
-  assert.equal(allLessons.length, 44);
+  assert.equal(availableCourses.flatMap(course => course.lessons).length, 44);
   assert.equal(new Set(allLessons.map(lesson => lesson.id)).size, allLessons.length);
   for (const { id, lessons } of availableCourses.filter(course => course.id !== "javascript")) {
     assert.equal(lessons.length, 3);

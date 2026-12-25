@@ -2,11 +2,14 @@ import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useActiveCourse } from "../learning/active-course";
+import { courseLevelIds, courseLevels } from "../learning/course-levels";
+import type { CourseLevel } from "../learning/course-levels";
 import { getCourseSections } from "../learning/course-path";
 import type { CourseNode, CourseSection } from "../learning/course-path";
 import { LessonMascot } from "../learning/lesson-mascot";
 import { formatAudioTime } from "../learning/lesson-podcasts";
-import { availableCourses, findNextLesson, getCourse, isLessonUnlocked } from "../learning/lessons";
+import { availableCourses, findNextLesson, isLessonUnlocked, resolveCourseSelection } from "../learning/lessons";
+import type { CourseId } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { colors, radii, sizes, spacing } from "../theme/tokens";
 import { Action, Screen, styles } from "../ui/screen";
@@ -160,11 +163,15 @@ function TrailSection({ section, index, completed, nextId, ready }: {
 
 export default function Lessons() {
   const { completed, activity, error, ready, reload } = useProgress();
-  const { course } = useLocalSearchParams<{ course?: string }>();
+  const { course, level } = useLocalSearchParams<{ course?: string; level?: string }>();
   const router = useRouter();
   const active = useActiveCourse();
-  const displayedCourse = getCourse(course)?.id ?? active.courseId;
-  const next = findNextLesson(completed, displayedCourse);
+  const selected = resolveCourseSelection(course, level, active);
+  const next = findNextLesson(completed, selected.courseId, selected.level);
+
+  async function changeTrack(courseId: CourseId, levelId: CourseLevel) {
+    if (await active.selectCourse(courseId, levelId)) router.setParams({ course: courseId, level: levelId });
+  }
 
   return (
     <Screen>
@@ -178,13 +185,21 @@ export default function Lessons() {
         </View>
         <View accessibilityRole="radiogroup" accessibilityLabel="Курс" style={local.courseList}>
           {availableCourses.map(option => (
-            <Pressable key={option.id} accessibilityRole="radio" accessibilityState={{ checked: option.id === displayedCourse }}
-              style={[styles.card, local.courseChoice, option.id === displayedCourse && local.courseSelected]}
+            <Pressable key={option.id} accessibilityRole="radio" accessibilityState={{ checked: option.id === selected.courseId }}
+              style={[styles.card, local.courseChoice, option.id === selected.courseId && local.courseSelected]}
               disabled={!active.ready || active.saving}
-              onPress={async () => {
-                if (await active.selectCourse(option.id)) router.setParams({ course: option.id });
-              }}>
+              onPress={() => void changeTrack(option.id, selected.level)}>
               <Text style={local.courseLabel}>{option.title}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Уровень" style={local.courseList}>
+          {courseLevelIds.map(id => (
+            <Pressable key={id} accessibilityRole="radio" accessibilityState={{ checked: id === selected.level }}
+              style={[styles.card, local.courseChoice, local.levelChoice, id === selected.level && local.levelSelected]}
+              disabled={!active.ready || active.saving}
+              onPress={() => void changeTrack(selected.courseId, id)}>
+              <Text style={local.courseLabel}>{courseLevels[id]}</Text>
             </Pressable>
           ))}
         </View>
@@ -196,7 +211,7 @@ export default function Lessons() {
           </>
         )}
         {!active.ready && <Text style={styles.muted}>Загружаем курс…</Text>}
-        {active.ready && getCourseSections(displayedCourse).map((section, index) => (
+        {active.ready && getCourseSections(selected.courseId, selected.level).map((section, index) => (
           <TrailSection key={section.title} section={section} index={index} completed={completed} nextId={next?.id} ready={ready} />
         ))}
       </View>
@@ -212,6 +227,8 @@ const local = StyleSheet.create({
     paddingHorizontal: spacing.headerGap / 4, borderColor: colors.outline },
   courseLabel: { ...styles.actionLabel, fontSize: 13, textAlign: "center" },
   courseSelected: { backgroundColor: colors.warmSurface, borderColor: colors.primary },
+  levelChoice: { flexBasis: "auto" },
+  levelSelected: { backgroundColor: colors.surface, borderColor: colors.accent },
   streak: {
     flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 4,
     paddingHorizontal: spacing.headerGap / 2, paddingVertical: 5,
