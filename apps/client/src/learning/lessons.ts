@@ -1,5 +1,5 @@
 import { additionalTopics } from "./additional-topics.ts";
-import { pythonLessons, typescriptLessons } from "./additional-courses.ts";
+import { csharpLessons, goLessons, javaLessons, pythonLessons, typescriptLessons } from "./additional-courses.ts";
 
 export type Lesson = {
   id: string;
@@ -202,6 +202,21 @@ export const courseCatalog = {
     id: "typescript", title: "TypeScript",
     modules: [{ id: "typescript-basics", title: "Основы TypeScript", steps: typescriptLessons }],
     lessons: typescriptLessons,
+  },
+  java: {
+    id: "java", title: "Java",
+    modules: [{ id: "java-basics", title: "Основы Java", steps: javaLessons }],
+    lessons: javaLessons,
+  },
+  csharp: {
+    id: "csharp", title: "C#",
+    modules: [{ id: "csharp-basics", title: "Основы C#", steps: csharpLessons }],
+    lessons: csharpLessons,
+  },
+  go: {
+    id: "go", title: "Go",
+    modules: [{ id: "go-basics", title: "Основы Go", steps: goLessons }],
+    lessons: goLessons,
   },
 } as const;
 

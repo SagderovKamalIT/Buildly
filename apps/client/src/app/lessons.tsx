@@ -208,7 +208,7 @@ const local = StyleSheet.create({
   map: { width: "100%", maxWidth: sizes.mobileFrameWidth + spacing.headerGap, alignSelf: "center", gap: spacing.headerGap * 1.25 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   courseList: { flexDirection: "row", flexWrap: "wrap", gap: spacing.headerGap / 2 },
-  courseChoice: { flex: 1, minHeight: sizes.buttonHeight, justifyContent: "center", paddingVertical: 0,
+  courseChoice: { flexGrow: 1, flexBasis: "30%", minHeight: sizes.buttonHeight, justifyContent: "center", paddingVertical: 0,
     paddingHorizontal: spacing.headerGap / 4, borderColor: colors.outline },
   courseLabel: { ...styles.actionLabel, fontSize: 13, textAlign: "center" },
   courseSelected: { backgroundColor: colors.warmSurface, borderColor: colors.primary },

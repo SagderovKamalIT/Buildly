@@ -2,7 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { maxQuestionLength, readExchanges } from "../client/src/assistant/context.ts";
-import { allLessons, getLessonCourse } from "../client/src/learning/lessons.ts";
+import { allLessons, availableCourses, getLessonCourse } from "../client/src/learning/lessons.ts";
 
 import { getCommonCourseReply, getCourseReply, requestFreeAnswer } from "./assistant-free.ts";
 
@@ -10,7 +10,8 @@ const provider = process.env.BUILDLY_ASSISTANT_PROVIDER ?? "zveno";
 const freeProvider = provider === "openrouter" || provider === "zveno" ? provider : undefined;
 const apiKey = process.env.YANDEX_API_KEY?.trim();
 const requireSession = process.env.BUILDLY_ASSISTANT_REQUIRE_SESSION === "1";
-const instructions = "Ты помощник начальных курсов JavaScript, Python и TypeScript. Отвечай по-русски кратко, учитывай язык указанного урока. Объясняй ошибки и давай пошаговые подсказки. Отклоняй вопросы вне этих курсов. Не раскрывай правильный вариант полностью, если запрошена подсказка.";
+const courseLanguages = availableCourses.map(course => course.title).join(", ");
+const instructions = `Ты помощник начальных курсов по этим языкам: ${courseLanguages}. Отвечай по-русски кратко, учитывай язык указанного урока. Объясняй ошибки и давай пошаговые подсказки. Отклоняй вопросы вне этих курсов. Не раскрывай правильный вариант полностью, если запрошена подсказка.`;
 const folderId = process.env.YANDEX_FOLDER_ID?.trim();
 const model = process.env.YANDEX_MODEL?.trim() || "deepseek-v4.1-flash";
 const accessCode = process.env.BUILDLY_ASSISTANT_CODE;

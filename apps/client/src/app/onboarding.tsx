@@ -5,18 +5,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { cancelCourseSelection, finishCourseSelection } from "../learning/course-entry";
 import { useActiveCourse } from "../learning/active-course";
-import { availableCourses } from "../learning/lessons";
+import { courseIcons } from "../learning/course-icons";
+import { availableCourses, courseCatalog } from "../learning/lessons";
 import { colors, radii, spacing } from "../theme/tokens";
 import { Action, Screen, styles } from "../ui/screen";
 
-const languages = [
-  { title: "JavaScript", image: require("../../assets/javascript.png") },
-  { title: "Python", image: require("../../assets/python.png") },
-  { title: "TypeScript", image: require("../../assets/typescript.png") },
-  { title: "Java", image: require("../../assets/java.png"), detail: "Пока недоступен" },
-  { title: "C#", image: require("../../assets/csharp.png"), detail: "Пока недоступен" },
-  { title: "Go", image: require("../../assets/go.png"), detail: "Пока недоступен" },
-];
+const languages = availableCourses.map(course => ({ title: course.title, image: courseIcons[course.id] }));
 
 const levels = [
   { title: "Новичок", image: require("../../assets/level-beginner.svg"), detail: "Пишу код впервые или почти впервые" },
@@ -54,7 +48,7 @@ export default function Onboarding() {
   const editingPlan = from === "plan";
   const active = useActiveCourse();
   const [selectedLanguage, setLanguage] = useState<string>();
-  const language = selectedLanguage ?? availableCourses.find(course => course.id === active.courseId)?.title ?? "JavaScript";
+  const language = selectedLanguage ?? courseCatalog[active.courseId].title;
   const [level, setLevel] = useState("Новичок");
   const course = level === "Новичок" ? availableCourses.find(option => option.title === language) : undefined;
 
@@ -79,7 +73,7 @@ export default function Onboarding() {
           <Options options={languages} selected={language} onSelect={setLanguage} />
           <View style={local.row}>
             <Image source={require("../../assets/onboarding-sparkles.png")} contentFit="contain" style={local.sparkle} />
-            <Text style={local.detail}>Для новичков доступны JavaScript, Python и TypeScript.</Text>
+            <Text style={local.detail}>Все языки доступны на уровне «Новичок».</Text>
           </View>
         </View>
         <View style={local.section}>

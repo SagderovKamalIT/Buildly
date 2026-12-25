@@ -1,5 +1,5 @@
 import { additionalTopics } from "./additional-topics.ts";
-import { pythonLessons, typescriptLessons } from "./additional-courses.ts";
+import { csharpLessons, goLessons, javaLessons, pythonLessons, typescriptLessons } from "./additional-courses.ts";
 import type { Lesson } from "./lessons.ts";
 
 export const maxCodeLength = 500;
@@ -14,7 +14,8 @@ export type CodeExercise = {
 };
 
 const exercises: Partial<Record<string, CodeExercise>> = {
-  ...Object.fromEntries([...pythonLessons, ...typescriptLessons].map(({ id, exercise }) => [id, exercise])),
+  ...Object.fromEntries([...pythonLessons, ...typescriptLessons, ...javaLessons, ...csharpLessons, ...goLessons]
+    .map(({ id, exercise }) => [id, exercise])),
   variables: {
     title: "Создай переменную",
     instruction: 'Объяви переменную name с помощью let и присвой ей строку "Buildly".',
