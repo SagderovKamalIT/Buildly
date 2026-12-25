@@ -169,3 +169,5 @@ api=$(systemctl show -p WorkingDirectory --value buildly-auth)
 ```
 
 После обрыва SSH при первой активации повторный запуск с уже загруженными файлами завершился маркером `BUILDLY_WEB_READY topics=9 audio_range=48 auth=200 assistant_guard=401`. Снаружи страница `/audio-lesson/variables` вернула HTTP 200 и побайтно совпала с локальной сборкой. Запрос первых 1024 байтов одного нового фрагмента снаружи вернул HTTP 206 и `audio/mpeg`.
+
+При более позднем ручном повторе сообщение `connect to host ... port 22: Connection timed out` появилось до передачи файлов. Этот запуск не переключил версию сайта. Для проверки аудиоуроков с телефона начните с `/audio-lesson/variables` и проверьте наличие кнопки «К заданию».
