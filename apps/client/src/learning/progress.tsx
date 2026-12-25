@@ -15,6 +15,7 @@ const storageKey = "buildly.progress.v1";
 const emptyProgress: LearningProgress = { completed: [], days: {} };
 
 type Progress = {
+  userId: string | null;
   completed: readonly string[];
   activity: ReturnType<typeof summarizeActivity>;
   xp: number;
@@ -96,7 +97,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   const today = userId ? new Date(new Date().toISOString().slice(0, 10) + "T12:00:00") : undefined;
   return (
     <ProgressContext.Provider value={{
-      completed, activity: summarizeActivity(days, today), xp: completed.length * lessonXp, ready, error, reload,
+      userId, completed, activity: summarizeActivity(days, today), xp: completed.length * lessonXp, ready, error, reload,
       submitPractice,
     }}>
       {children}
