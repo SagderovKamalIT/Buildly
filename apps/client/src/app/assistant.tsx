@@ -10,8 +10,9 @@ import { maxQuestionLength, recentExchanges } from "../assistant/context";
 import { AssistantReply } from "../assistant/reply";
 import { allLessons } from "../learning/lessons";
 import type { Lesson } from "../learning/lessons";
-import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Screen, styles } from "../ui/screen";
+import { radii, sizes, spacing } from "../theme/tokens";
+import { themedStyles, useTheme } from "../theme/theme";
+import { Screen, makeScreenStyles, useScreenStyles } from "../ui/screen";
 
 const sameOrigin = Platform.OS === "web" && process.env.EXPO_PUBLIC_BUILDLY_STATIC_DEMO !== "1";
 const endpoint = __DEV__ && sameOrigin ? "/api/assistant" :
@@ -32,6 +33,9 @@ export default function Assistant() {
 }
 
 function Chat({ lesson, choice }: { lesson?: Lesson; choice?: number }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
+  const { colors } = useTheme();
   const [draft, setDraft] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const request = useRef<AbortController | null>(null);
@@ -178,61 +182,64 @@ function Chat({ lesson, choice }: { lesson?: Lesson; choice?: number }) {
   );
 }
 
-const local = StyleSheet.create({
-  frame: { flex: 1, minHeight: 0, width: "100%", maxWidth: sizes.mobileFrameWidth * 1.5, alignSelf: "center" },
-  header: {
-    flexDirection: "row", alignItems: "center", gap: spacing.headerGap * 0.75,
-    paddingHorizontal: spacing.headerGap, paddingVertical: spacing.headerGap * 0.75,
-    borderBottomWidth: 1, borderColor: colors.border,
-  },
-  avatar: {
-    width: sizes.buttonHeight, height: sizes.buttonHeight, padding: 8, flexShrink: 0,
-    backgroundColor: colors.warmSurface, borderRadius: radii.button,
-  },
-  avatarImage: { width: "100%", height: "100%" },
-  heading: { flexShrink: 1, gap: 2 },
-  title: { color: colors.text, fontSize: 20, fontWeight: "700" },
-  timeline: { flex: 1, minHeight: 0 },
-  messages: { gap: spacing.headerGap, padding: spacing.headerGap },
-  emptyScroll: { flexGrow: 1, justifyContent: "center" },
-  empty: { alignItems: "center", gap: spacing.headerGap * 0.75, paddingVertical: spacing.headerGap },
-  hero: { width: 82, height: 82, padding: spacing.headerGap, borderRadius: radii.button * 2, backgroundColor: colors.warmSurface },
-  heroImage: { width: "100%", height: "100%" },
-  center: { textAlign: "center" },
-  suggestions: { gap: spacing.headerGap / 2, width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center" },
-  suggestion: {
-    minHeight: sizes.buttonHeight, justifyContent: "center", paddingHorizontal: spacing.headerGap * 0.75,
-    borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.surface, borderRadius: radii.button,
-  },
-  turn: { gap: spacing.headerGap * 0.75 },
-  question: {
-    alignSelf: "flex-end", maxWidth: "86%", padding: spacing.headerGap * 0.75,
-    borderRadius: radii.button, borderBottomRightRadius: radii.featureIcon / 2, backgroundColor: colors.warmSurface,
-  },
-  answerRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.headerGap / 2 },
-  replyAvatar: { width: 32, height: 32, padding: 5, borderRadius: radii.featureIcon },
-  answer: {
-    flexShrink: 1, minWidth: 0, gap: spacing.headerGap / 2, padding: spacing.headerGap * 0.75,
-    backgroundColor: colors.surface, borderColor: colors.outline, borderWidth: 1,
-    borderRadius: radii.button, borderTopLeftRadius: radii.featureIcon / 2,
-  },
-  wait: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
-  retry: { ...styles.body, fontWeight: "700", textDecorationLine: "underline" },
-  retryAction: { alignSelf: "flex-start", minHeight: sizes.buttonHeight, justifyContent: "center" },
-  composer: { paddingHorizontal: spacing.headerGap, paddingVertical: spacing.headerGap / 2, gap: spacing.headerGap / 2 },
-  inputBar: {
-    flexDirection: "row", alignItems: "flex-end", gap: spacing.headerGap / 2,
-    backgroundColor: colors.surface, borderColor: colors.outline, borderWidth: 1, borderRadius: radii.button,
-    padding: spacing.headerGap / 4,
-  },
-  input: {
-    ...styles.body, flex: 1, minHeight: sizes.buttonHeight, maxHeight: sizes.buttonHeight * 2,
-    paddingHorizontal: spacing.headerGap / 2, paddingVertical: spacing.headerGap * 0.75,
-    ...Platform.select({ web: { outlineColor: colors.accent, borderRadius: radii.featureIcon } }),
-  },
-  send: {
-    width: sizes.buttonHeight, height: sizes.buttonHeight, backgroundColor: colors.primary, borderRadius: radii.featureIcon,
-    alignItems: "center", justifyContent: "center",
-  },
-  arrow: { color: colors.text, fontSize: 24, fontWeight: "700" },
+const useLocalStyles = themedStyles(colors => {
+  const styles = makeScreenStyles(colors);
+  return StyleSheet.create({
+    frame: { flex: 1, minHeight: 0, width: "100%", maxWidth: sizes.mobileFrameWidth * 1.5, alignSelf: "center" },
+    header: {
+      flexDirection: "row", alignItems: "center", gap: spacing.headerGap * 0.75,
+      paddingHorizontal: spacing.headerGap, paddingVertical: spacing.headerGap * 0.75,
+      borderBottomWidth: 1, borderColor: colors.border,
+    },
+    avatar: {
+      width: sizes.buttonHeight, height: sizes.buttonHeight, padding: 8, flexShrink: 0,
+      backgroundColor: colors.warmSurface, borderRadius: radii.button,
+    },
+    avatarImage: { width: "100%", height: "100%" },
+    heading: { flexShrink: 1, gap: 2 },
+    title: { color: colors.text, fontSize: 20, fontWeight: "700" },
+    timeline: { flex: 1, minHeight: 0 },
+    messages: { gap: spacing.headerGap, padding: spacing.headerGap },
+    emptyScroll: { flexGrow: 1, justifyContent: "center" },
+    empty: { alignItems: "center", gap: spacing.headerGap * 0.75, paddingVertical: spacing.headerGap },
+    hero: { width: 82, height: 82, padding: spacing.headerGap, borderRadius: radii.button * 2, backgroundColor: colors.warmSurface },
+    heroImage: { width: "100%", height: "100%" },
+    center: { textAlign: "center" },
+    suggestions: { gap: spacing.headerGap / 2, width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center" },
+    suggestion: {
+      minHeight: sizes.buttonHeight, justifyContent: "center", paddingHorizontal: spacing.headerGap * 0.75,
+      borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.surface, borderRadius: radii.button,
+    },
+    turn: { gap: spacing.headerGap * 0.75 },
+    question: {
+      alignSelf: "flex-end", maxWidth: "86%", padding: spacing.headerGap * 0.75,
+      borderRadius: radii.button, borderBottomRightRadius: radii.featureIcon / 2, backgroundColor: colors.warmSurface,
+    },
+    answerRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.headerGap / 2 },
+    replyAvatar: { width: 32, height: 32, padding: 5, borderRadius: radii.featureIcon },
+    answer: {
+      flexShrink: 1, minWidth: 0, gap: spacing.headerGap / 2, padding: spacing.headerGap * 0.75,
+      backgroundColor: colors.surface, borderColor: colors.outline, borderWidth: 1,
+      borderRadius: radii.button, borderTopLeftRadius: radii.featureIcon / 2,
+    },
+    wait: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
+    retry: { ...styles.body, fontWeight: "700", textDecorationLine: "underline" },
+    retryAction: { alignSelf: "flex-start", minHeight: sizes.buttonHeight, justifyContent: "center" },
+    composer: { paddingHorizontal: spacing.headerGap, paddingVertical: spacing.headerGap / 2, gap: spacing.headerGap / 2 },
+    inputBar: {
+      flexDirection: "row", alignItems: "flex-end", gap: spacing.headerGap / 2,
+      backgroundColor: colors.surface, borderColor: colors.outline, borderWidth: 1, borderRadius: radii.button,
+      padding: spacing.headerGap / 4,
+    },
+    input: {
+      ...styles.body, flex: 1, minHeight: sizes.buttonHeight, maxHeight: sizes.buttonHeight * 2,
+      paddingHorizontal: spacing.headerGap / 2, paddingVertical: spacing.headerGap * 0.75,
+      ...Platform.select({ web: { outlineColor: colors.accent, borderRadius: radii.featureIcon } }),
+    },
+    send: {
+      width: sizes.buttonHeight, height: sizes.buttonHeight, backgroundColor: colors.primary, borderRadius: radii.featureIcon,
+      alignItems: "center", justifyContent: "center",
+    },
+    arrow: { color: colors.onPrimary, fontSize: 24, fontWeight: "700" },
+  });
 });

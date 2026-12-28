@@ -2,8 +2,9 @@ import { Image } from "expo-image";
 import { Link } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../theme/tokens";
-import { Action, ActionLink, Screen, styles } from "../ui/screen";
+import { radii, spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, ActionLink, Screen, useScreenStyles } from "../ui/screen";
 import { LessonMascot } from "./lesson-mascot";
 import { courseLevels } from "./course-levels";
 import { findNextLesson, getLessonTrack, getLessonModule, isLessonUnlocked } from "./lessons";
@@ -16,6 +17,8 @@ const steps = ["Пример", "Тест", "Написание кода", "Ра�
 export function LessonHeader({ lesson, step, sound, stepLabel }: {
   lesson: Lesson; step: 1 | 2 | 3 | 4; stepLabel?: string; sound?: { enabled: boolean; toggle: () => void };
 }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { activity } = useProgress();
   const track = getLessonTrack(lesson.id);
   const module = getLessonModule(lesson.id);
@@ -51,6 +54,8 @@ export function LessonHeader({ lesson, step, sound, stepLabel }: {
 }
 
 export function LessonSuccess({ lesson, onContinue }: { lesson: Lesson; onContinue: () => void }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   return (
     <Screen>
       <View style={local.content}>
@@ -72,6 +77,8 @@ export function LessonResult({ lesson, onReview, solution, explanation }: {
   solution: string;
   explanation: string;
 }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { completed, activity } = useProgress();
   const track = getLessonTrack(lesson.id);
   const module = getLessonModule(lesson.id);
@@ -142,7 +149,7 @@ export function LessonResult({ lesson, onReview, solution, explanation }: {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   content: { width: "100%", maxWidth: 336, alignSelf: "center", gap: 12 },
   header: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
@@ -176,4 +183,4 @@ const local = StyleSheet.create({
   calendarComplete: { color: colors.brand, backgroundColor: colors.surface },
   weekday: { color: colors.textMuted, fontSize: 9 },
   review: { alignItems: "center", justifyContent: "center", minHeight: 46, borderWidth: 1, borderColor: colors.outline, borderRadius: radii.button, marginBottom: spacing.headerGap },
-});
+}));

@@ -4,8 +4,9 @@ import { useCallback, useState, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { PropsWithChildren } from "react";
 
-import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Action, styles } from "../ui/screen";
+import { radii, sizes, spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, makeScreenStyles, useScreenStyles } from "../ui/screen";
 import type { LessonPodcast } from "./lesson-podcasts";
 import { podcastMatchAudio } from "./podcast-match-audio";
 import { chooseTerm, matchAnswerOrder, newMatchRound, podcastMatches, selectClue } from "./podcast-matches";
@@ -19,6 +20,8 @@ export function PodcastMatching(props: { id: LessonPodcast["id"]; onComplete: ()
 }
 
 function MatchingRound({ id, onComplete }: { id: LessonPodcast["id"]; onComplete: () => void }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const pairs = podcastMatches[id];
   const player = useAudioPlayer(null);
   const status = useAudioPlayerStatus(player);
@@ -102,6 +105,8 @@ function MatchingRound({ id, onComplete }: { id: LessonPodcast["id"]; onComplete
 function MatchTile({ children, label, matched, selected = false, mistake = false, textMode = false, onPress }: PropsWithChildren<{
   label: string; matched: boolean; selected?: boolean; mistake?: boolean; textMode?: boolean; onPress: () => void;
 }>) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={matched ? `${label}, пара найдена` : label}
       accessibilityState={{ selected, disabled: matched }} disabled={matched} onPress={onPress}
@@ -112,23 +117,26 @@ function MatchTile({ children, label, matched, selected = false, mistake = false
   );
 }
 
-const local = StyleSheet.create({
-  exercise: { gap: spacing.headerGap / 2 },
-  columns: { flexDirection: "row", gap: spacing.headerGap / 2 },
-  column: { flex: 1, minWidth: 0, gap: spacing.headerGap / 2 },
-  tile: {
-    minHeight: sizes.buttonHeight, borderRadius: radii.button, backgroundColor: colors.surface, borderColor: colors.outline,
-    borderWidth: 1, borderBottomWidth: 3, justifyContent: "center", alignItems: "center", padding: spacing.headerGap / 2,
-  },
-  longTile: { alignItems: "flex-start" },
-  selected: { borderColor: colors.accent, backgroundColor: colors.accent + "22" },
-  mistake: { borderColor: colors.brand, backgroundColor: colors.warmSurface },
-  matched: { borderColor: colors.success, backgroundColor: colors.successSurface },
-  wave: { flexDirection: "row", alignItems: "center", gap: 2 },
-  bar: { width: 3, borderRadius: 2, backgroundColor: colors.accent },
-  play: { fontSize: 16, color: colors.text, marginRight: 4 },
-  clue: { ...styles.muted, color: colors.text },
-  term: { ...styles.actionLabel, textAlign: "center" },
-  textToggle: { minHeight: sizes.buttonHeight, alignSelf: "flex-start", justifyContent: "center" },
-  textLink: { ...styles.body, textDecorationLine: "underline" },
+const useLocalStyles = themedStyles(colors => {
+  const styles = makeScreenStyles(colors);
+  return StyleSheet.create({
+    exercise: { gap: spacing.headerGap / 2 },
+    columns: { flexDirection: "row", gap: spacing.headerGap / 2 },
+    column: { flex: 1, minWidth: 0, gap: spacing.headerGap / 2 },
+    tile: {
+      minHeight: sizes.buttonHeight, borderRadius: radii.button, backgroundColor: colors.surface, borderColor: colors.outline,
+      borderWidth: 1, borderBottomWidth: 3, justifyContent: "center", alignItems: "center", padding: spacing.headerGap / 2,
+    },
+    longTile: { alignItems: "flex-start" },
+    selected: { borderColor: colors.accent, backgroundColor: colors.accent + "22" },
+    mistake: { borderColor: colors.brand, backgroundColor: colors.warmSurface },
+    matched: { borderColor: colors.success, backgroundColor: colors.successSurface },
+    wave: { flexDirection: "row", alignItems: "center", gap: 2 },
+    bar: { width: 3, borderRadius: 2, backgroundColor: colors.accent },
+    play: { fontSize: 16, color: colors.text, marginRight: 4 },
+    clue: { ...styles.muted, color: colors.text },
+    term: { ...styles.actionLabel, textAlign: "center" },
+    textToggle: { minHeight: sizes.buttonHeight, alignSelf: "flex-start", justifyContent: "center" },
+    textLink: { ...styles.body, textDecorationLine: "underline" },
+  });
 });

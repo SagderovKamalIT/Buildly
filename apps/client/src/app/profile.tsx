@@ -10,8 +10,9 @@ import { courseLevels } from "../learning/course-levels";
 import { countCourseLessons, courseCatalog, getCourseLessonCount, lessonXp, resolveCourseSelection } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
 import { ProfileIdentity } from "../profile/profile-identity";
-import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Action, ActionLink, Screen, styles } from "../ui/screen";
+import { radii, sizes, spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, ActionLink, Screen, useScreenStyles } from "../ui/screen";
 
 type Session =
   | { kind: "loading" | "error" }
@@ -50,6 +51,8 @@ function useProfileSession() {
 }
 
 export default function Profile() {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { completed, ready, error, reload, userId } = useProgress();
   const active = useActiveCourse();
   const { course: requestedCourse, level } = useLocalSearchParams<{ course?: string; level?: string }>();
@@ -118,7 +121,7 @@ export default function Profile() {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   profile: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap },
   panel: { backgroundColor: colors.surface, borderColor: colors.outline, gap: spacing.headerGap / 2 },
   course: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
@@ -126,4 +129,4 @@ const local = StyleSheet.create({
   metrics: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.headerGap / 2 },
   track: { height: 6, borderRadius: radii.button, backgroundColor: colors.track, overflow: "hidden" },
   fill: { height: "100%", backgroundColor: colors.accent },
-});
+}));

@@ -3,8 +3,9 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, spacing } from "../theme/tokens";
-import { Action, styles } from "../ui/screen";
+import { spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, makeScreenStyles, useScreenStyles } from "../ui/screen";
 import type { Narration } from "./lesson-narrations";
 import { formatAudioTime } from "./lesson-podcasts";
 
@@ -18,6 +19,8 @@ export function LessonNarration(props: NarrationProps) {
 }
 
 function NarrationPlayer({ narration, title = "Аудио от Билдли", timeline = false }: NarrationProps) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const player = useAudioPlayer(narration.source);
   const status = useAudioPlayerStatus(player);
   const [transcript, setTranscript] = useState(false);
@@ -91,11 +94,14 @@ function NarrationPlayer({ narration, title = "Аудио от Билдли", ti
   );
 }
 
-const local = StyleSheet.create({
-  panel: { backgroundColor: colors.surface, gap: spacing.headerGap / 2 },
-  track: { height: 5, borderRadius: 3, backgroundColor: colors.track, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: colors.accent },
-  times: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap" },
-  toggle: { alignSelf: "flex-start", minHeight: 36, justifyContent: "center" },
-  link: { ...styles.body, textDecorationLine: "underline" },
+const useLocalStyles = themedStyles(colors => {
+  const styles = makeScreenStyles(colors);
+  return StyleSheet.create({
+    panel: { backgroundColor: colors.surface, gap: spacing.headerGap / 2 },
+    track: { height: 5, borderRadius: 3, backgroundColor: colors.track, overflow: "hidden" },
+    fill: { height: "100%", backgroundColor: colors.accent },
+    times: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap" },
+    toggle: { alignSelf: "flex-start", minHeight: 36, justifyContent: "center" },
+    link: { ...styles.body, textDecorationLine: "underline" },
+  });
 });

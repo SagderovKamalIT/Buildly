@@ -1,11 +1,12 @@
-import { useRouter } from "expo-router";
+import { Link, useRouter } from "expo-router";
 import { Image, StyleSheet, Text, View } from "react-native";
 
 import { emailSignInAvailable } from "../auth/client";
 import { beginCourseSelection } from "../learning/course-entry";
 import { useProgress } from "../learning/progress";
-import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
-import { Action, Screen, styles } from "../ui/screen";
+import { radii, sizes, spacing, typography } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, Screen, useScreenStyles } from "../ui/screen";
 
 const features = [
   ["Короткие задания", "Решай небольшие задачи за 3–5 минут", require("../../assets/target.png")],
@@ -14,13 +15,13 @@ const features = [
 ] as const;
 
 export default function Welcome() {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { completed } = useProgress();
   const router = useRouter();
 
   function start() {
-    if (emailSignInAvailable) {
-      router.push({ pathname: "/sign-in", params: { from: "start" } });
-    } else if (completed.length) {
+    if (!emailSignInAvailable && completed.length) {
       router.replace("/lessons");
     } else {
       beginCourseSelection();
@@ -53,6 +54,11 @@ export default function Welcome() {
             </View>
           </View>
         </View>
+        {emailSignInAvailable && (
+          <Link href={{ pathname: "/sign-in", params: { from: "welcome" } }} style={[styles.link, styles.body]}>
+            Уже есть аккаунт? Войти
+          </Link>
+        )}
         <Text style={[styles.muted, local.tagline]}>{emailSignInAvailable
           ? "Войди, чтобы сохранять прогресс в аккаунте."
           : "Прогресс сохраняется на этом устройстве."}</Text>
@@ -61,7 +67,7 @@ export default function Welcome() {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   column: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap },
   brand: { ...typography.brand, color: colors.brand, textAlign: "center" },
   tagline: { textAlign: "center", color: colors.text },
@@ -75,4 +81,4 @@ const local = StyleSheet.create({
   actions: { marginTop: spacing.headerGap, gap: spacing.headerGap / 2 },
   arrowSlot: { position: "absolute", right: spacing.headerGap, top: 9 },
   arrow: { width: 28, height: 28 },
-});
+}));

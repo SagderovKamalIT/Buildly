@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Action, styles } from "../ui/screen";
+import { radii, sizes, spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, makeScreenStyles, useScreenStyles } from "../ui/screen";
 import { LessonMascot } from "./lesson-mascot";
 import { isWarmupCorrect } from "./lesson-warmups";
 import type { LessonWarmup as Warmup } from "./lesson-warmups";
 
 export function LessonWarmup({ warmup, onContinue }: { warmup: Warmup; onContinue: () => void }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const [choices, setChoices] = useState<(string | undefined)[]>(() => warmup.answers.map(() => undefined));
   const [active, setActive] = useState(0);
   const [result, setResult] = useState<"correct" | "incorrect">();
@@ -88,29 +91,32 @@ export function LessonWarmup({ warmup, onContinue }: { warmup: Warmup; onContinu
   );
 }
 
-const local = StyleSheet.create({
-  content: { gap: spacing.headerGap * 0.75 },
-  coach: { backgroundColor: colors.warmSurface, flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
-  mascot: { width: 58, height: 58 },
-  coachText: { flex: 1, gap: 4 },
-  board: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge, gap: 4 },
-  line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 34 },
-  languageLabel: { color: colors.codeMuted, fontWeight: "700" },
-  boardCode: { color: colors.codeText },
-  number: { color: colors.codeMuted, width: 16 },
-  fragments: { flex: 1, flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
-  code: { color: colors.text, fontFamily: "monospace", fontSize: 14, lineHeight: 21 },
-  slot: {
-    minHeight: 34, minWidth: 42, borderRadius: radii.featureIcon, borderWidth: 1,
-    borderColor: colors.outline, paddingHorizontal: 6, alignItems: "center", justifyContent: "center",
-    backgroundColor: colors.warmSurface,
-  },
-  selected: { borderWidth: 2, borderColor: colors.accent },
-  solved: { borderColor: colors.success, backgroundColor: colors.successSurface },
-  tokens: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  token: { minHeight: sizes.buttonHeight, minWidth: sizes.buttonHeight, borderRadius: radii.button,
-    borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surface,
-    alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
-  skip: { alignSelf: "center", minHeight: sizes.buttonHeight, justifyContent: "center" },
-  link: { ...styles.body, textDecorationLine: "underline" },
+const useLocalStyles = themedStyles(colors => {
+  const styles = makeScreenStyles(colors);
+  return StyleSheet.create({
+    content: { gap: spacing.headerGap * 0.75 },
+    coach: { backgroundColor: colors.warmSurface, flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
+    mascot: { width: 58, height: 58 },
+    coachText: { flex: 1, gap: 4 },
+    board: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge, gap: 4 },
+    line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 34 },
+    languageLabel: { color: colors.codeMuted, fontWeight: "700" },
+    boardCode: { color: colors.codeText },
+    number: { color: colors.codeMuted, width: 16 },
+    fragments: { flex: 1, flexDirection: "row", alignItems: "center", flexWrap: "wrap" },
+    code: { color: colors.text, fontFamily: "monospace", fontSize: 14, lineHeight: 21 },
+    slot: {
+      minHeight: 34, minWidth: 42, borderRadius: radii.featureIcon, borderWidth: 1,
+      borderColor: colors.outline, paddingHorizontal: 6, alignItems: "center", justifyContent: "center",
+      backgroundColor: colors.warmSurface,
+    },
+    selected: { borderWidth: 2, borderColor: colors.accent },
+    solved: { borderColor: colors.success, backgroundColor: colors.successSurface },
+    tokens: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    token: { minHeight: sizes.buttonHeight, minWidth: sizes.buttonHeight, borderRadius: radii.button,
+      borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surface,
+      alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+    skip: { alignSelf: "center", minHeight: sizes.buttonHeight, justifyContent: "center" },
+    link: { ...styles.body, textDecorationLine: "underline" },
+  });
 });

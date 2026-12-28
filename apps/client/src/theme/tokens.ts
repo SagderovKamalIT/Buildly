@@ -12,6 +12,7 @@ export const colors = {
   yellow: "#fed029",
   brand: "#fe7422",
   primary: "#ff7c21",
+  onPrimary: "#222222",
   text: "#222222",
   textMuted: "#757472",
   border: "#f9f2ec",
@@ -21,6 +22,27 @@ export const colors = {
   codeText: "#faf3ff",
   codeMuted: "#cec0df",
 } as const;
+
+export type AppColors = { [key in keyof typeof colors]: string };
+
+export const darkColors: AppColors = {
+  ...colors,
+  background: "#191622",
+  surface: "#252030",
+  warmSurface: "#362632",
+  outline: "#60516e",
+  track: "#40354e",
+  text: "#faf3ff",
+  textMuted: "#c5b9d1",
+  border: "#45384f",
+  accent: "#c78cff",
+  primary: "#ff984f",
+  brand: "#ff9d59",
+  success: "#7ada93",
+  successSurface: "#263f36",
+  codeSurface: "#211b2e",
+  codeEdge: "#5b4b73",
+};
 
 export const spacing = {
   headerGap: 16,

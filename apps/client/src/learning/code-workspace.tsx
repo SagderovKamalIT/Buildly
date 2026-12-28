@@ -3,13 +3,16 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Action, Screen, styles } from "../ui/screen";
+import { radii, sizes, spacing } from "../theme/tokens";
+import { themedStyles, useTheme } from "../theme/theme";
+import { Action, Screen, makeScreenStyles, useScreenStyles } from "../ui/screen";
 import { maxCodeLength } from "./code-exercises";
 import type { CodeExercise } from "./code-exercises";
 import type { Lesson } from "./lessons";
 
 export function CodeExample({ text, language }: { text: string; language: string }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   return (
     <View style={[styles.card, local.codePanel]}>
       <Text style={local.language}>{language}</Text>
@@ -38,6 +41,9 @@ type Props = {
 
 export function CodeWorkspace({ header, lesson, exercise, language, source, onChange, onReset, onCheck,
   pending, ready, feedback, progressError, reload }: Props) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
+  const { colors } = useTheme();
   const [example, setExample] = useState(false);
   const [hint, setHint] = useState(false);
   const result = pending ? "Проверяем ответ…" : progressError ?? (feedback === "incorrect"
@@ -110,24 +116,27 @@ export function CodeWorkspace({ header, lesson, exercise, language, source, onCh
   );
 }
 
-const local = StyleSheet.create({
-  screen: { maxWidth: sizes.mobileFrameWidth * 3, paddingHorizontal: spacing.headerGap },
-  workspace: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.headerGap },
-  panel: { backgroundColor: colors.surface, borderColor: colors.outline, gap: spacing.headerGap / 2 },
-  brief: { flexBasis: 320, flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: "100%" },
-  practice: { flexBasis: 420, flexGrow: 2, flexShrink: 1, minWidth: 0, maxWidth: "100%", gap: spacing.headerGap },
-  group: { gap: spacing.headerGap / 2, minWidth: 0 },
-  tools: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.headerGap },
-  tool: { minHeight: sizes.buttonHeight, justifyContent: "center" },
-  link: { ...styles.body, textDecorationLine: "underline" },
-  editorPanel: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge, borderWidth: 1, borderRadius: radii.button, overflow: "hidden" },
-  editorBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8,
-    paddingHorizontal: spacing.headerGap, paddingVertical: spacing.headerGap / 2 },
-  editorTitle: { ...styles.subtitle, color: colors.codeText },
-  language: { ...styles.muted, color: colors.codeMuted, fontWeight: "700" },
-  editorLink: { color: colors.codeMuted },
-  editor: { minHeight: 208, textAlignVertical: "top", padding: spacing.headerGap, borderColor: colors.codeEdge, borderTopWidth: 1, borderBottomWidth: 1 },
-  codePanel: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge },
-  code: { color: colors.codeText, fontFamily: "monospace" },
-  resultAlert: { borderColor: colors.brand, backgroundColor: colors.warmSurface },
+const useLocalStyles = themedStyles(colors => {
+  const styles = makeScreenStyles(colors);
+  return StyleSheet.create({
+    screen: { maxWidth: sizes.mobileFrameWidth * 3, paddingHorizontal: spacing.headerGap },
+    workspace: { flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: spacing.headerGap },
+    panel: { backgroundColor: colors.surface, borderColor: colors.outline, gap: spacing.headerGap / 2 },
+    brief: { flexBasis: 320, flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: "100%" },
+    practice: { flexBasis: 420, flexGrow: 2, flexShrink: 1, minWidth: 0, maxWidth: "100%", gap: spacing.headerGap },
+    group: { gap: spacing.headerGap / 2, minWidth: 0 },
+    tools: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.headerGap },
+    tool: { minHeight: sizes.buttonHeight, justifyContent: "center" },
+    link: { ...styles.body, textDecorationLine: "underline" },
+    editorPanel: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge, borderWidth: 1, borderRadius: radii.button, overflow: "hidden" },
+    editorBar: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8,
+      paddingHorizontal: spacing.headerGap, paddingVertical: spacing.headerGap / 2 },
+    editorTitle: { ...styles.subtitle, color: colors.codeText },
+    language: { ...styles.muted, color: colors.codeMuted, fontWeight: "700" },
+    editorLink: { color: colors.codeMuted },
+    editor: { minHeight: 208, textAlignVertical: "top", padding: spacing.headerGap, borderColor: colors.codeEdge, borderTopWidth: 1, borderBottomWidth: 1 },
+    codePanel: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge },
+    code: { color: colors.codeText, fontFamily: "monospace" },
+    resultAlert: { borderColor: colors.brand, backgroundColor: colors.warmSurface },
+  });
 });

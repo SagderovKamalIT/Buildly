@@ -15,12 +15,15 @@ import { getLessonWarmup } from "../../learning/lesson-warmups";
 import { allLessons, getLessonCourse, getLessonModule, getLessonPrerequisites, getLessonTrack, isLessonUnlocked } from "../../learning/lessons";
 import type { Lesson } from "../../learning/lessons";
 import { useProgress } from "../../learning/progress";
-import { colors, radii, sizes, spacing } from "../../theme/tokens";
-import { Action, ActionLink, Screen, styles } from "../../ui/screen";
+import { radii, sizes, spacing } from "../../theme/tokens";
+import { themedStyles } from "../../theme/theme";
+import { Action, ActionLink, Screen, makeScreenStyles, useScreenStyles } from "../../ui/screen";
 
 type Stage = "quiz" | "code" | "success" | "result";
 
 function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const language = getLessonCourse(lesson.id).title;
   const progress = useProgress();
   const sound = useLessonSound();
@@ -197,6 +200,8 @@ export function generateStaticParams() {
 }
 
 export default function LessonRoute() {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { completed, ready, error, reload } = useProgress();
   const lesson = allLessons.find(item => item.id === id);
@@ -220,33 +225,36 @@ export default function LessonRoute() {
   return <Exercise key={lesson.id} lesson={lesson} exercise={exercise} />;
 }
 
-const local = StyleSheet.create({
-  content: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap * 0.75 },
-  intro: { alignItems: "center", backgroundColor: colors.warmSurface, paddingBottom: spacing.headerGap * 1.5 },
-  introMascot: { width: "65%", maxWidth: 167, aspectRatio: 167 / 134 },
-  center: { textAlign: "center" },
-  panel: { backgroundColor: colors.surface },
-  note: { flexDirection: "row", alignItems: "flex-start", gap: spacing.headerGap / 2 },
-  noteIndex: {
-    width: 23, lineHeight: 23, borderRadius: radii.featureIcon, color: colors.text,
-    backgroundColor: colors.warmSurface, fontWeight: "700", textAlign: "center",
-  },
-  options: { gap: spacing.headerGap / 2 },
-  option: { flexDirection: "row", alignItems: "center", minHeight: sizes.buttonHeight, backgroundColor: colors.surface },
-  optionText: { flexShrink: 1 },
-  optionDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.outline },
-  optionDotSelected: { borderWidth: 5, borderColor: colors.accent },
-  selected: { borderColor: colors.accent },
-  needsRetry: { borderColor: colors.brand, backgroundColor: colors.warmSurface },
-  coach: { flexDirection: "row", alignItems: "center", backgroundColor: colors.warmSurface, padding: 8 },
-  coachMascot: { width: 58, height: sizes.buttonHeight },
-  coachText: { flex: 1 },
-  inlineAction: { justifyContent: "center", alignSelf: "flex-start", minHeight: sizes.buttonHeight },
-  link: { ...styles.body, textDecorationLine: "underline" },
-  secondary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.headerGap / 2 },
-  footer: {
-    width: "100%", maxWidth: sizes.mobileFrameWidth + spacing.screenInset * 2, alignSelf: "center",
-    paddingHorizontal: spacing.screenInset, paddingVertical: spacing.headerGap / 2, gap: spacing.headerGap / 2,
-    backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.border,
-  },
+const useLocalStyles = themedStyles(colors => {
+  const styles = makeScreenStyles(colors);
+  return StyleSheet.create({
+    content: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap * 0.75 },
+    intro: { alignItems: "center", backgroundColor: colors.warmSurface, paddingBottom: spacing.headerGap * 1.5 },
+    introMascot: { width: "65%", maxWidth: 167, aspectRatio: 167 / 134 },
+    center: { textAlign: "center" },
+    panel: { backgroundColor: colors.surface },
+    note: { flexDirection: "row", alignItems: "flex-start", gap: spacing.headerGap / 2 },
+    noteIndex: {
+      width: 23, lineHeight: 23, borderRadius: radii.featureIcon, color: colors.text,
+      backgroundColor: colors.warmSurface, fontWeight: "700", textAlign: "center",
+    },
+    options: { gap: spacing.headerGap / 2 },
+    option: { flexDirection: "row", alignItems: "center", minHeight: sizes.buttonHeight, backgroundColor: colors.surface },
+    optionText: { flexShrink: 1 },
+    optionDot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: colors.outline },
+    optionDotSelected: { borderWidth: 5, borderColor: colors.accent },
+    selected: { borderColor: colors.accent },
+    needsRetry: { borderColor: colors.brand, backgroundColor: colors.warmSurface },
+    coach: { flexDirection: "row", alignItems: "center", backgroundColor: colors.warmSurface, padding: 8 },
+    coachMascot: { width: 58, height: sizes.buttonHeight },
+    coachText: { flex: 1 },
+    inlineAction: { justifyContent: "center", alignSelf: "flex-start", minHeight: sizes.buttonHeight },
+    link: { ...styles.body, textDecorationLine: "underline" },
+    secondary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.headerGap / 2 },
+    footer: {
+      width: "100%", maxWidth: sizes.mobileFrameWidth + spacing.screenInset * 2, alignSelf: "center",
+      paddingHorizontal: spacing.screenInset, paddingVertical: spacing.headerGap / 2, gap: spacing.headerGap / 2,
+      backgroundColor: colors.background, borderTopWidth: 1, borderColor: colors.border,
+    },
+  });
 });

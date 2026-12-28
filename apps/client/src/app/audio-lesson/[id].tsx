@@ -9,8 +9,9 @@ import type { LessonPodcast } from "../../learning/lesson-podcasts";
 import { getLessonModule, isLessonUnlocked } from "../../learning/lessons";
 import { PodcastMatching } from "../../learning/podcast-matching";
 import { useProgress } from "../../learning/progress";
-import { colors, radii, sizes, spacing } from "../../theme/tokens";
-import { Action, ActionLink, Screen, styles } from "../../ui/screen";
+import { radii, sizes, spacing } from "../../theme/tokens";
+import { themedStyles } from "../../theme/theme";
+import { Action, ActionLink, Screen, useScreenStyles } from "../../ui/screen";
 
 type Stage = "listen" | "match" | "result";
 const stages = ["listen", "match", "result"] as const;
@@ -31,6 +32,7 @@ export function generateStaticParams() {
 }
 
 export default function AudioLessonRoute() {
+  const styles = useScreenStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { completed } = useProgress();
   const podcast = id ? getLessonPodcast(id) : undefined;
@@ -43,6 +45,8 @@ export default function AudioLessonRoute() {
 }
 
 function PodcastLesson({ podcast, topic, nextId }: { podcast: LessonPodcast; topic: string; nextId: string }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const [stage, setStage] = useState<Stage>("listen");
   const step = stages.indexOf(stage) + 1;
   return (
@@ -99,7 +103,7 @@ function PodcastLesson({ podcast, topic, nextId }: { podcast: LessonPodcast; top
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   content: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap },
   header: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap / 2 },
   headerProgress: { flex: 1, gap: spacing.headerGap / 2 },
@@ -111,4 +115,4 @@ const local = StyleSheet.create({
   mascot: { width: 130, height: 104 },
   title: { textAlign: "center" },
   repeat: { alignItems: "center", minHeight: sizes.buttonHeight, justifyContent: "center" },
-});
+}));

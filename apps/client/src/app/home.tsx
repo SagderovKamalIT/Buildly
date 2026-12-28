@@ -8,10 +8,13 @@ import { courseIcons } from "../learning/course-icons";
 import { courseLevels } from "../learning/course-levels";
 import { countCourseLessons, courseCatalog, findNextLesson } from "../learning/lessons";
 import { useProgress } from "../learning/progress";
-import { colors, spacing } from "../theme/tokens";
-import { Action, ActionLink, Screen, styles } from "../ui/screen";
+import { spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, ActionLink, Screen, useScreenStyles } from "../ui/screen";
 
 export default function Home() {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { completed, ready, error } = useProgress();
   const active = useActiveCourse();
   const course = courseCatalog[active.courseId];
@@ -72,7 +75,7 @@ export default function Home() {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   content: { width: "100%", maxWidth: 336, alignSelf: "center", gap: spacing.headerGap },
   hero: { alignItems: "center", gap: 5, marginTop: 16 },
   ready: { color: colors.brand, fontSize: 24, fontWeight: "700" },
@@ -92,4 +95,4 @@ const local = StyleSheet.create({
   caption: { color: colors.textMuted, fontSize: 10, marginBottom: 2 },
   value: { color: colors.text, fontSize: 12 },
   divider: { height: 1, backgroundColor: colors.border },
-});
+}));

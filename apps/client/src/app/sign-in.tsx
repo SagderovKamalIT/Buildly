@@ -1,12 +1,13 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { authRequest, emailSignInAvailable } from "../auth/client";
 import type { Account } from "../auth/client";
-import { beginCourseSelection, cancelCourseSelection } from "../learning/course-entry";
-import { colors, radii, sizes, spacing, typography } from "../theme/tokens";
-import { Action, Screen, styles } from "../ui/screen";
+import { beginCourseSelection, cancelCourseSelection, finishCourseSelection } from "../learning/course-entry";
+import { radii, sizes, spacing, typography } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, Screen, useScreenStyles } from "../ui/screen";
 
 type SessionStatus = { user: Account | null; emailEnabled?: boolean; yandexEnabled?: boolean; yandexLinked?: boolean };
 
@@ -23,9 +24,12 @@ type Step =
   | { kind: "account"; user: Account };
 
 export default function SignIn() {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { from, yandex } = useLocalSearchParams<{ from?: string; yandex?: string }>();
   const router = useRouter();
-  const starting = from === "start" || from === "welcome";
+  const afterRecommendation = from === "onboarding";
+  const starting = from === "start" || from === "welcome" || afterRecommendation;
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -77,8 +81,14 @@ export default function SignIn() {
             challengeId: step.challengeId, code,
           });
           setCode("");
-          if (newAccount) beginCourseSelection();
-          router.replace(newAccount ? "/onboarding" : "/lessons");
+          if (newAccount) {
+            beginCourseSelection();
+            if (afterRecommendation) router.replace(finishCourseSelection());
+            else router.replace({ pathname: "/onboarding", params: { from: "account" } });
+          } else {
+            cancelCourseSelection();
+            router.replace("/lessons");
+          }
           break;
         }
         case "account":
@@ -172,17 +182,24 @@ export default function SignIn() {
             )}
           </View>
         )}
-        {!resuming && (
+        {!resuming && (afterRecommendation ? (
+          <Pressable accessibilityRole="button" onPress={() => {
+            if (router.canGoBack()) router.back();
+            else router.replace("/onboarding");
+          }}>
+            <Text style={[styles.link, local.back]}>К выбору курса</Text>
+          </Pressable>
+        ) : (
           <Link href={starting ? "/welcome" : "/profile"} style={[styles.link, local.back]}>
             {starting ? "К приветствию" : "Вернуться в профиль"}
           </Link>
-        )}
+        ))}
       </View>
     </Screen>
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   content: { width: "100%", maxWidth: sizes.mobileFrameWidth, alignSelf: "center", gap: spacing.headerGap },
   hero: { alignItems: "center", gap: spacing.headerGap / 2 },
   brand: { ...typography.brand, color: colors.brand, textAlign: "center" },
@@ -195,4 +212,4 @@ const local = StyleSheet.create({
   },
   status: { textAlign: "center", color: colors.text },
   back: { color: colors.textMuted },
-});
+}));

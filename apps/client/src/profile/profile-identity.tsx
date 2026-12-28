@@ -2,11 +2,14 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { colors, radii, sizes, spacing } from "../theme/tokens";
-import { Action, styles } from "../ui/screen";
+import { radii, sizes, spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Action, makeScreenStyles, useScreenStyles } from "../ui/screen";
 import { defaultDisplayName, displayNameStorageKey, maxDisplayNameLength, normalizeDisplayName } from "./display-name";
 
 export function ProfileIdentity({ accountId, email }: { accountId?: string; email?: string }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const storageKey = displayNameStorageKey(accountId);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [name, setName] = useState(defaultDisplayName);
@@ -85,13 +88,16 @@ export function ProfileIdentity({ accountId, email }: { accountId?: string; emai
   );
 }
 
-const local = StyleSheet.create({
-  section: { gap: spacing.headerGap },
-  identity: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap },
-  avatarSlot: { width: 56, height: 56, borderRadius: radii.button, backgroundColor: colors.warmSurface, alignItems: "center", justifyContent: "center" },
-  avatar: { width: sizes.featureIcon, height: sizes.featureIcon },
-  details: { flex: 1, minWidth: 0, gap: 3 },
-  name: { ...styles.subtitle },
-  edit: { minHeight: sizes.buttonHeight, alignSelf: "flex-start", justifyContent: "center" },
-  cancel: { minHeight: sizes.buttonHeight, justifyContent: "center", alignItems: "center" },
+const useLocalStyles = themedStyles(colors => {
+  const styles = makeScreenStyles(colors);
+  return StyleSheet.create({
+    section: { gap: spacing.headerGap },
+    identity: { flexDirection: "row", alignItems: "center", gap: spacing.headerGap },
+    avatarSlot: { width: 56, height: 56, borderRadius: radii.button, backgroundColor: colors.warmSurface, alignItems: "center", justifyContent: "center" },
+    avatar: { width: sizes.featureIcon, height: sizes.featureIcon },
+    details: { flex: 1, minWidth: 0, gap: 3 },
+    name: { ...styles.subtitle },
+    edit: { minHeight: sizes.buttonHeight, alignSelf: "flex-start", justifyContent: "center" },
+    cancel: { minHeight: sizes.buttonHeight, justifyContent: "center", alignItems: "center" },
+  });
 });

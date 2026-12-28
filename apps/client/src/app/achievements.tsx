@@ -2,14 +2,17 @@ import { Image } from "expo-image";
 import { StyleSheet, Text, View } from "react-native";
 
 import { useProgress } from "../learning/progress";
-import { colors, radii, spacing } from "../theme/tokens";
-import { Screen, styles } from "../ui/screen";
+import { radii, spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { Screen, useScreenStyles } from "../ui/screen";
 
 type Badge = { title: string; caption: string; value: number; target: number; layers: readonly [number, number]; icon?: number };
 const hiddenLayers = [require("../../assets/badge-layer-16.svg"), require("../../assets/badge-layer-17.svg")] as const;
 const hiddenIcon = require("../../assets/badge-lock.png");
 
 function BadgeCard({ badge }: { badge: Badge }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const earned = badge.value >= badge.target;
   return (
     <View style={[styles.card, local.badgeCard]} accessible accessibilityLabel={`${badge.title}, ${earned ? "получено" : badge.caption}`}>
@@ -28,6 +31,8 @@ function BadgeCard({ badge }: { badge: Badge }) {
 }
 
 export default function Achievements() {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   const { completed, activity, error, ready } = useProgress();
   const total = completed.length;
   const badges: Badge[] = [
@@ -83,7 +88,7 @@ export default function Achievements() {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   content: { width: "100%", maxWidth: 336, alignSelf: "center", gap: spacing.headerGap },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" },
   streak: { flexDirection: "row", alignItems: "center", gap: 8 },
@@ -96,10 +101,10 @@ const local = StyleSheet.create({
   emblem: { width: 52, height: 56, alignItems: "center", justifyContent: "center" },
   inner: { position: "absolute", width: 47, height: 51 },
   symbol: { width: 25, height: 25 },
-  badgeNumber: { color: colors.surface, fontSize: 23, fontWeight: "700" },
+  badgeNumber: { color: colors.codeText, fontSize: 23, fontWeight: "700" },
   label: { color: colors.text, fontSize: 10, textAlign: "center" },
   detail: { color: colors.textMuted, fontSize: 9, textAlign: "center" },
   check: { width: 12, height: 12 },
   track: { width: "65%", height: 5, borderRadius: radii.button, backgroundColor: colors.track, overflow: "hidden" },
   fill: { height: "100%", backgroundColor: colors.primary },
-});
+}));

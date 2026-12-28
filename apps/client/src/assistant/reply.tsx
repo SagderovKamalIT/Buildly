@@ -1,10 +1,13 @@
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { colors, radii, spacing } from "../theme/tokens";
-import { styles } from "../ui/screen";
+import { radii, spacing } from "../theme/tokens";
+import { themedStyles } from "../theme/theme";
+import { useScreenStyles } from "../ui/screen";
 import { formatReply } from "./reply-format";
 
 export function AssistantReply({ text }: { text: string }) {
+  const local = useLocalStyles();
+  const styles = useScreenStyles();
   return formatReply(text).map((block, index) => block.kind === "code" ? (
     <View key={index} style={local.codeBlock}>
       {block.language && <Text style={styles.muted}>{block.language}</Text>}
@@ -23,7 +26,7 @@ export function AssistantReply({ text }: { text: string }) {
   ));
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   bold: { fontWeight: "700" },
   code: { fontFamily: Platform.select({ ios: "Menlo", android: "monospace", web: "monospace" }) },
   inlineCode: {
@@ -31,4 +34,4 @@ const local = StyleSheet.create({
     backgroundColor: colors.warmSurface,
   },
   codeBlock: { backgroundColor: colors.background, borderRadius: radii.featureIcon, padding: spacing.headerGap / 2 },
-});
+}));

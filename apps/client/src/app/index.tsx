@@ -7,7 +7,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { authRequest, emailSignInAvailable } from "../auth/client";
 import type { Account } from "../auth/client";
-import { colors, sizes, spacing } from "../theme/tokens";
+import { sizes, spacing } from "../theme/tokens";
+import { themedStyles, useTheme } from "../theme/theme";
 
 const introDurationMs = 2000;
 
@@ -17,6 +18,8 @@ export default function Intro() {
 }
 
 function Splash({ onRetry }: { onRetry: () => void }) {
+  const local = useLocalStyles();
+  const { colors } = useTheme();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
 
@@ -80,12 +83,12 @@ function Splash({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-const local = StyleSheet.create({
+const useLocalStyles = themedStyles(colors => StyleSheet.create({
   screen: { flex: 1 },
   scroll: { flexGrow: 1, alignItems: "center", justifyContent: "center" },
   content: { width: "100%", maxWidth: sizes.mobileFrameWidth, padding: spacing.screenInset, alignItems: "center", gap: 30 },
-  title: { color: colors.surface, fontSize: 78, lineHeight: 92, fontWeight: "700", textAlign: "center" },
-  subtitle: { color: colors.surface, fontSize: 14, lineHeight: 23, textAlign: "center" },
+  title: { color: colors.onPrimary, fontSize: 78, lineHeight: 92, fontWeight: "700", textAlign: "center" },
+  subtitle: { color: colors.onPrimary, fontSize: 14, lineHeight: 23, textAlign: "center" },
   art: { width: "100%", height: 310, alignItems: "center", justifyContent: "center" },
   glow: { width: 185, height: 185, borderRadius: 100, backgroundColor: colors.yellow, boxShadow: "0 0 52px 25px #ffcf38" },
   mascot: { position: "absolute", width: 162, height: 200 },
@@ -95,6 +98,6 @@ const local = StyleSheet.create({
   purple: { position: "absolute", width: 43, height: 43, right: 0, top: 130 },
   shadow: { position: "absolute", width: 132, height: 19, bottom: 10 },
   start: { alignItems: "center", gap: 8 },
-  startLabel: { color: colors.surface, fontSize: 14, fontWeight: "700" },
+  startLabel: { color: colors.onPrimary, fontSize: 14, fontWeight: "700" },
   retry: { minHeight: 44, paddingHorizontal: spacing.headerGap, borderRadius: 12, backgroundColor: colors.introButton, justifyContent: "center" },
-});
+}));
