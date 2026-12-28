@@ -1,9 +1,10 @@
 import { Link, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { getCodeExercise, maxCodeLength } from "../../learning/code-exercises";
+import { getCodeExercise } from "../../learning/code-exercises";
 import type { CodeExercise } from "../../learning/code-exercises";
+import { CodeExample, CodeWorkspace } from "../../learning/code-workspace";
 import { LessonMascot } from "../../learning/lesson-mascot";
 import { LessonNarration } from "../../learning/lesson-narration";
 import { getLessonNarration } from "../../learning/lesson-narrations";
@@ -18,17 +19,6 @@ import { colors, radii, sizes, spacing } from "../../theme/tokens";
 import { Action, ActionLink, Screen, styles } from "../../ui/screen";
 
 type Stage = "quiz" | "code" | "success" | "result";
-
-function CodeExample({ text, language }: { text: string; language: string }) {
-  return (
-    <View style={[styles.card, local.codePanel]}>
-      <Text style={[styles.muted, local.languageLabel]}>{language}</Text>
-      <ScrollView horizontal keyboardShouldPersistTaps="handled">
-        <Text selectable style={[styles.body, local.code, local.codeText]}>{text}</Text>
-      </ScrollView>
-    </View>
-  );
-}
 
 function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise }) {
   const language = getLessonCourse(lesson.id).title;
@@ -130,54 +120,44 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
               ))}
             </View>
           )}
-          <Action label={writingCode ? "К написанию кода" : offerWarmup ? "К разминке" : "К тесту"}
+          <Action label={offerWarmup ? "К разминке" : "К тесту"}
             onPress={() => { setShowExample(false); if (offerWarmup) setShowWarmup(true); }} />
         </View>
       </Screen>
     );
   }
 
+  if (writingCode) return (
+    <CodeWorkspace header={<LessonHeader lesson={lesson} step={3} sound={sound.available ? sound : undefined} />}
+      lesson={lesson} exercise={exercise} language={language} source={source}
+      onChange={value => { setSource(value); setFeedback(undefined); }} onReset={resetCode}
+      onCheck={() => void check()} ready={progress.ready} pending={pending} feedback={feedback}
+      progressError={progress.error} reload={progress.reload} />
+  );
+
   return (
     <Screen key={stage} footer={(
       <View style={local.footer}>
         {feedback === "incorrect" && <Text accessibilityRole="alert" style={styles.body}>Пока неверно. Попробуй ещё раз.</Text>}
         {feedback === "error" && <Text accessibilityRole="alert" style={styles.body}>Не удалось сохранить ответ. Попробуй ещё раз.</Text>}
-        <Action label={pending ? "Сохраняем…" : "Проверить"} disabled={!progress.ready || pending || !hasInput} onPress={() => void check()} />
+        <Action label="Проверить" disabled={!progress.ready || !hasInput} onPress={() => void check()} />
       </View>
     )}>
       <View style={local.content}>
-        <LessonHeader lesson={lesson} step={writingCode ? 3 : 2} sound={sound.available ? sound : undefined} />
-        {writingCode && <Text style={styles.muted}>✓ Тест пройден</Text>}
-        <Text accessibilityRole="header" style={styles.subtitle}>{writingCode ? exercise.title : lesson.question}</Text>
-        {writingCode ? (
-          <View style={[styles.card, local.panel]}>
-            <Text style={styles.body}>{exercise.instruction}</Text>
-            {!!exercise.starter && <CodeExample text={exercise.starter} language={language} />}
-            <TextInput accessibilityLabel={`Твой код ${language}`} placeholder="Напиши свой код здесь…"
-              placeholderTextColor={colors.codeMuted} multiline autoCapitalize="none" autoCorrect={false}
-              editable={!pending} value={source} maxLength={maxCodeLength}
-              onChangeText={value => { setSource(value); setFeedback(undefined); }}
-              style={[styles.card, styles.body, local.code, local.codeText, local.editor]} />
-            {!!source && <Pressable accessibilityRole="button" disabled={pending} onPress={resetCode} style={local.inlineAction}>
-              <Text style={local.link}>Сбросить код</Text>
-            </Pressable>}
-          </View>
-        ) : (
-          <>
-            <CodeExample text={lesson.code} language={language} />
-            <View accessibilityRole="radiogroup" style={local.options}>
-              {lesson.options.map((option, index) => (
-                <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: answer === index }}
-                  disabled={pending} onPress={() => { setAnswer(index); setFeedback(undefined); }}
-                  style={[styles.card, local.option, answer === index && local.selected,
-                    answer === index && feedback === "incorrect" && local.needsRetry]}>
-                  <View style={[local.optionDot, answer === index && local.optionDotSelected]} />
-                  <Text style={[styles.body, local.optionText]}>{option}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </>
-        )}
+        <LessonHeader lesson={lesson} step={2} sound={sound.available ? sound : undefined} />
+        <Text accessibilityRole="header" style={styles.subtitle}>{lesson.question}</Text>
+        <CodeExample text={lesson.code} language={language} />
+        <View accessibilityRole="radiogroup" style={local.options}>
+          {lesson.options.map((option, index) => (
+            <Pressable key={option} accessibilityRole="radio" accessibilityState={{ checked: answer === index }}
+              onPress={() => { setAnswer(index); setFeedback(undefined); }}
+              style={[styles.card, local.option, answer === index && local.selected,
+                answer === index && feedback === "incorrect" && local.needsRetry]}>
+              <View style={[local.optionDot, answer === index && local.optionDotSelected]} />
+              <Text style={[styles.body, local.optionText]}>{option}</Text>
+            </Pressable>
+          ))}
+        </View>
 
         <View style={[styles.card, local.coach]}>
           <LessonMascot mood={feedback === "incorrect" ? "retry" : hint ? "hint" : "ready"}
@@ -187,7 +167,7 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
               style={local.inlineAction}>
               <Text style={local.link}>{hint ? "Скрыть подсказку" : "Подсказка"}</Text>
             </Pressable>
-            {hint && <Text style={styles.body}>{writingCode ? exercise.hint : lesson.hint}</Text>}
+            {hint && <Text style={styles.body}>{lesson.hint}</Text>}
           </View>
         </View>
 
@@ -195,12 +175,12 @@ function Exercise({ lesson, exercise }: { lesson: Lesson; exercise: CodeExercise
         {progress.error && <Action label="Повторить загрузку прогресса" onPress={progress.reload} />}
         <View style={local.secondary}>
           <Pressable accessibilityRole="button" onPress={() => { setFeedback(undefined); setShowExample(true); }}
-            disabled={pending} style={local.inlineAction}>
+            style={local.inlineAction}>
             <Text style={local.link}>К примеру</Text>
           </Pressable>
           <Link href={{ pathname: "/assistant", params: {
             lesson: lesson.id,
-            choice: !writingCode && feedback === "incorrect" ? String(answer) : undefined,
+            choice: feedback === "incorrect" ? String(answer) : undefined,
           } }} asChild>
             <Pressable accessibilityRole="link" style={local.inlineAction}>
               <Text style={local.link}>Спросить ИИ</Text>
@@ -251,11 +231,6 @@ const local = StyleSheet.create({
     width: 23, lineHeight: 23, borderRadius: radii.featureIcon, color: colors.text,
     backgroundColor: colors.warmSurface, fontWeight: "700", textAlign: "center",
   },
-  code: { color: colors.text, fontFamily: "monospace", borderRadius: radii.featureIcon, padding: 8 },
-  codePanel: { backgroundColor: colors.codeSurface, borderColor: colors.codeEdge },
-  languageLabel: { color: colors.codeMuted, fontWeight: "700" },
-  codeText: { color: colors.codeText },
-  editor: { minHeight: 128, textAlignVertical: "top", backgroundColor: colors.codeSurface, borderColor: colors.codeEdge },
   options: { gap: spacing.headerGap / 2 },
   option: { flexDirection: "row", alignItems: "center", minHeight: sizes.buttonHeight, backgroundColor: colors.surface },
   optionText: { flexShrink: 1 },

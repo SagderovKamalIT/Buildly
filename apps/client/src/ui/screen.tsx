@@ -2,6 +2,7 @@ import { Link } from "expo-router";
 import type { Href } from "expo-router";
 import type { PropsWithChildren, ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors, radii, sizes, spacing } from "../theme/tokens";
@@ -14,14 +15,14 @@ const navigation = [
   { href: "/profile", name: "Профиль", image: require("../../assets/profile.png") },
 ] as const;
 
-export function Screen({ children, menu = true, scroll = true, footer }: PropsWithChildren<{
-  menu?: boolean; scroll?: boolean; footer?: ReactNode;
+export function Screen({ children, menu = true, scroll = true, footer, contentStyle }: PropsWithChildren<{
+  menu?: boolean; scroll?: boolean; footer?: ReactNode; contentStyle?: StyleProp<ViewStyle>;
 }>) {
   return (
     <SafeAreaView style={styles.safe}>
       {scroll ? (
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <View style={styles.content}>{children}</View>
+          <View style={[styles.content, contentStyle]}>{children}</View>
         </ScrollView>
       ) : children}
       {footer}
