@@ -183,3 +183,13 @@ api=$(systemctl show -p WorkingDirectory --value buildly-auth)
 ```powershell
 & 'D:\Development\Buildly\.expo\deploy\publish-firstvds-9529a05.ps1'
 ```
+
+## Подготовленная веб-выкладка 7ec2fe1
+
+Сборка `7ec2fe1` включает подбор курсов, тёмную тему и новый редактор. Архив находится в `.expo/deploy/buildly-web-7ec2fe1.tar.gz`, SHA-256 — `68aedd67d0fc28da60f1bf01698e1e32572297b5fee70d60ca451571a8db2935`. Изменения относятся к клиенту, обе службы API используют релиз `9529a05`.
+
+```powershell
+& 'D:\Development\Buildly\.expo\deploy\publish-firstvds-web-7ec2fe1.ps1'
+```
+
+Сценарий загружает архив и переключает HTTPS-корень. При провале проверки восстанавливает прежний корень. Проверяет новые страницы, 48 MP3 и сохранение прогресса через HTTPS. Выкладка подтверждена, когда виден маркер `BUILDLY_WEB_READY`. На 29 декабря новый релиз снаружи ещё не подтверждён: SSH обрывался, а публичная страница `/onboarding` совпала с `9529a05`.
